@@ -30,7 +30,7 @@
                 android:layout_width="64dp"
                 android:layout_height="64dp"
                 android:layout_marginBottom="@dimen/margin_8dp"
-                android:src="@drawable/ic_launcher_about" />
+                android:src="@drawable/lgd_logo" />
 
 
             <LinearLayout

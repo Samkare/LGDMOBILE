@@ -15,5 +15,12 @@
     <color name="flatui_silver">#bdc3c7</color>
     <color name="flatui_asbestos">#7f8c8d</color>
 
+    <color name="ai_dashboard_start">#07111F</color>
+    <color name="ai_dashboard_mid">#0B2A3D</color>
+    <color name="ai_dashboard_end">#123B5D</color>
+    <color name="ai_primary">#22D3EE</color>
+    <color name="ai_secondary">#8B5CF6</color>
+    <color name="ai_text_muted">#B7C7D8</color>
+
 
 </resources>

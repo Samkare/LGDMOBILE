@@ -34,6 +34,7 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 import com.mansourappdevelopment.androidapp.kidsafe.R;
+import com.mansourappdevelopment.androidapp.kidsafe.activities.ChildDetailsActivity;
 import com.mansourappdevelopment.androidapp.kidsafe.dialogfragments.GeoFenceSettingDialogFragment;
 import com.mansourappdevelopment.androidapp.kidsafe.dialogfragments.InformationDialogFragment;
 import com.mansourappdevelopment.androidapp.kidsafe.dialogfragments.PermissionExplanationDialogFragment;
@@ -171,10 +172,15 @@ public class LocationFragment extends Fragment implements OnGeoFenceSettingListe
 	}
 	
 	private void getData() {
-		Bundle bundle = getActivity().getIntent().getExtras();
-		if (bundle != null) {
+		if (getActivity() instanceof ChildDetailsActivity) {
+			childEmail = ((ChildDetailsActivity) getActivity()).getSelectedChildEmail();
+			childName = ((ChildDetailsActivity) getActivity()).getSelectedChildName();
+		} else {
+			Bundle bundle = getActivity().getIntent().getExtras();
+			if (bundle != null) {
 			childEmail = bundle.getString(CHILD_EMAIL_EXTRA);
 			childName = bundle.getString(CHILD_NAME_EXTRA);
+			}
 		}
 	}
 	

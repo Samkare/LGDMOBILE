@@ -75,4 +75,46 @@ public class Constant {
 	public static final String LANGUAGE_SELECTION_DIALOG_FRAGMENT_TAG = "com.mansourappdevelopment.androidapp.kidsafe.utils.LANGUAGE_SELECTION_DIALOG_FRAGMENT_TAG";
 	public static final String PASSWORD_CHANGING_DIALOG_FRAGMENT_TAG = "com.mansourappdevelopment.androidapp.kidsafe.utils.PASSWORD_CHANGING_DIALOG_FRAGMENT_TAG";
 	public static final String ACCOUNT_DELETE_DIALOG_FRAGMENT_TAG = "com.mansourappdevelopment.androidapp.kidsafe.utils.ACCOUNT_DELETE_DIALOG_FRAGMENT_TAG";
+	public static final String ENROLLMENT_PENDING = "pending";
+	public static final String ENROLLMENT_CLAIMED = "claimed";
+	public static final String ENROLLMENT_EXPIRED = "expired";
+	public static final long ENROLLMENT_VALIDITY_MS = 60_000L;
+
+	// Remote command actions sent from admin to child device via Firebase
+	public static final String CMD_SYNC_NOW = "sync_now";
+	public static final String CMD_REFRESH_APPS = "refresh_apps";
+	public static final String CMD_LOCK_NOW = "lock_now";
+	public static final String CMD_UNLOCK_NOW = "unlock_now";
+	public static final String CMD_ENABLE_KIOSK = "enable_kiosk";
+	public static final String CMD_DISABLE_KIOSK = "disable_kiosk";
+
+	// Command status values
+	public static final String CMD_STATUS_PENDING = "pending";
+	public static final String CMD_STATUS_PROCESSING = "processing";
+	public static final String CMD_STATUS_COMPLETED = "completed";
+	public static final String CMD_STATUS_FAILED = "failed";
+
+	// Firebase database path keys
+	public static final String DB_CHILDS = "childs";
+	public static final String DB_PARENTS = "parents";
+	public static final String DB_APPS = "apps";
+	public static final String DB_POLICY = "policy";
+	public static final String DB_LOCATION = "location";
+	public static final String DB_LOCATION_HISTORY = "locationHistory";
+	public static final String DB_DEVICE_INFO = "deviceInfo";
+	public static final String DB_ENROLLMENT_STATUS = "enrollmentStatus";
+	public static final String DB_COMMANDS = "commands";
+	public static final String DB_SCREEN_LOCK = "screenLock";
+	public static final String DB_CONTACTS = "contacts";
+	public static final String DB_APP_APPROVAL_QUEUE = "appApprovalQueue";
+
+	// App approval request status
+	public static final String APPROVAL_PENDING = "pending";
+	public static final String APPROVAL_APPROVED = "approved";
+	public static final String APPROVAL_REJECTED = "rejected";
+
+	// Location history retention — points older than this are eligible for cleanup
+	public static final long LOCATION_HISTORY_RETENTION_MS = 7L * 24L * 60L * 60L * 1000L; // 7 days
+	// Minimum interval between location history writes (30 seconds)
+	public static final long LOCATION_HISTORY_MIN_INTERVAL_MS = 30_000L;
 }

@@ -10,20 +10,126 @@
 
     <include layout="@layout/toolbar" />
 
+    <LinearLayout
+        android:id="@+id/layoutPolicyPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/toolbar"
+        android:background="@drawable/ai_dashboard_background"
+        android:orientation="vertical"
+        android:padding="@dimen/padding_8dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/device_policy"
+            android:textColor="@color/white"
+            android:textSize="@dimen/text_size_18sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/padding_8dp"
+            android:text="@string/select_device"
+            android:textColor="@color/white" />
+
+        <Spinner
+            android:id="@+id/spinnerChildDevices"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/padding_8dp" />
+
+        <TextView
+            android:id="@+id/txtSelectedDeviceSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/padding_8dp"
+            android:text="@string/device_info_waiting"
+            android:textColor="@color/white" />
+
+        <TextView
+            android:id="@+id/txtSelectedEnrollmentStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/enrollment_pending"
+            android:textColor="@color/white" />
+
+        <Switch
+            android:id="@+id/switchPolicyLockDevice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/lock_device_policy" />
+
+        <Switch
+            android:id="@+id/switchPolicyBlockSettings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/block_settings_policy" />
+
+        <Switch
+            android:id="@+id/switchPolicyBlockPlayStore"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/block_play_store_policy" />
+
+        <Switch
+            android:id="@+id/switchPolicyBlockCamera"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/block_camera_policy" />
+
+        <Switch
+            android:id="@+id/switchPolicyBlockInstalls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/block_installs_policy" />
+
+        <Switch
+            android:id="@+id/switchPolicyKioskMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/kiosk_mode_policy" />
+
+        <Switch
+            android:id="@+id/switchPolicyDisableStatusBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/disable_status_bar_policy" />
+
+        <Switch
+            android:id="@+id/switchPolicyDisableKeyguard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/disable_keyguard_policy" />
+
+        <EditText
+            android:id="@+id/txtPolicyScreenTimeMinutes"
+            style="@style/MainEditText"
+            android:hint="@string/screen_time_minutes"
+            android:inputType="number" />
+
+        <Button
+            android:id="@+id/btnApplyScreenTime"
+            style="@style/OkButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/apply_screen_time" />
+    </LinearLayout>
+
     <FrameLayout
         android:id="@+id/fragmentContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@+id/bottomNav"
-        android:layout_below="@+id/toolbar" />
+        android:layout_below="@+id/layoutPolicyPanel" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:background="@color/white"
-        app:itemIconTint="@color/flatui_wet_asphalt"
-        app:itemTextColor="@color/flatui_wet_asphalt"
+        android:background="@color/ai_dashboard_start"
+        app:itemIconTint="@color/ai_primary"
+        app:itemTextColor="@color/white"
         app:menu="@menu/bottom_navigation_items" />
 </RelativeLayout>

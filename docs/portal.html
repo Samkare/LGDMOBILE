@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LGD Admin Portal</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════ LOGIN ═══════════════════════════════════════ -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <img src="images/lgd-logo.jpg" alt="LGD Logo" class="login-logo">
+      <h1>LGD Admin Portal</h1>
+      <p class="sub">Sign in with your administrator account</p>
+      <form id="loginForm">
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="loginEmail" placeholder="admin@example.com" required autocomplete="email">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="Password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn-primary full">Sign In</button>
+      </form>
+      <p id="loginError" class="error-msg"></p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ PORTAL ══════════════════════════════════════ -->
+  <div id="portal" class="hidden">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <img src="images/lgd-logo.jpg" alt="LGD" class="sidebar-logo">
+        <div>
+          <div class="brand-name">LGD Admin Portal</div>
+          <div id="adminName" class="brand-admin">Administrator</div>
+        </div>
+      </div>
+
+      <div class="sidebar-label">ENROLLED DEVICES</div>
+      <div id="deviceList">
+        <p class="muted-text">Loading devices…</p>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn-signout" id="signOutBtn">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main id="main">
+
+      <!-- No device selected -->
+      <div id="noDevice" class="no-device">
+        <div class="no-device-icon">📱</div>
+        <h2>Select a device</h2>
+        <p>Choose an enrolled device from the left panel to view its information, location, and manage app restrictions.</p>
+      </div>
+
+      <!-- Device panels (shown after selection) -->
+      <div id="devicePanel" class="hidden">
+
+        <!-- Device header -->
+        <div class="device-header">
+          <div>
+            <h2 id="deviceTitle">Device</h2>
+            <span id="deviceStatus" class="status-badge">Loading…</span>
+          </div>
+          <div class="header-actions">
+            <button class="btn-action" id="lockBtn">🔒 Lock Device</button>
+            <button class="btn-action btn-unlock" id="unlockBtn">🔓 Unlock Device</button>
+          </div>
+        </div>
+
+        <!-- 4 Panels -->
+        <div class="panels-grid">
+
+          <!-- ─── PANEL 1: DEVICE INFORMATION ─── -->
+          <div class="panel" id="panelInfo">
+            <div class="panel-header">
+              <span class="panel-icon">📋</span>
+              <h3>Device Information</h3>
+            </div>
+            <div class="info-grid" id="deviceInfoGrid">
+              <div class="info-placeholder">Loading device info…</div>
+            </div>
+          </div>
+
+          <!-- ─── PANEL 2: LIVE LOCATION ─── -->
+          <div class="panel" id="panelLocation">
+            <div class="panel-header">
+              <span class="panel-icon">📍</span>
+              <h3>Live Location</h3>
+              <a id="openMapsBtn" href="#" target="_blank" rel="noopener" class="maps-link">Open in Maps ↗</a>
+            </div>
+            <div id="locationMap"></div>
+            <div class="location-meta">
+              <div class="loc-row">
+                <span class="loc-label">Coordinates</span>
+                <span id="locationCoords" class="loc-value">Waiting for GPS…</span>
+              </div>
+              <div class="loc-row">
+                <span class="loc-label">Last Updated</span>
+                <span id="locationUpdated" class="loc-value">--</span>
+              </div>
+              <div class="loc-row">
+                <span class="loc-label">Geo-fence</span>
+                <span id="locationFenceStatus" class="loc-value fence-status">--</span>
+              </div>
+            </div>
+            <div class="panel-sub-header">Recent Movement Trail</div>
+            <div id="locationHistoryList" class="history-list">
+              <p class="muted-text">No movement history yet</p>
+            </div>
+          </div>
+
+          <!-- ─── PANEL 3: APP RESTRICTIONS ─── -->
+          <div class="panel" id="panelApps">
+            <div class="panel-header">
+              <span class="panel-icon">📱</span>
+              <h3>App Restrictions</h3>
+              <span id="appCount" class="app-count-badge">0 apps</span>
+            </div>
+            <input type="text" id="appSearch" class="search-input" placeholder="🔍  Search apps…">
+            <div id="appList" class="app-list">
+              <p class="muted-text" style="padding:16px">Loading apps…</p>
+            </div>
+          </div>
+
+          <!-- ─── PANEL 4: GEO-FENCE ─── -->
+          <div class="panel" id="panelGeofence">
+            <div class="panel-header">
+              <span class="panel-icon">🛡️</span>
+              <h3>Geo-fence</h3>
+            </div>
+            <p class="panel-desc">Set a safe zone. If the device moves outside this area, an alert is sent to the admin.</p>
+            <form id="fenceForm">
+              <div class="fence-toggle-row">
+                <label class="toggle-label-main">Enable Geo-fence</label>
+                <label class="switch">
+                  <input type="checkbox" id="fenceEnabled">
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="field">
+                <label>Center Latitude</label>
+                <input type="number" id="fenceLat" placeholder="e.g. 40.712776" step="any" required>
+              </div>
+              <div class="field">
+                <label>Center Longitude</label>
+                <input type="number" id="fenceLng" placeholder="e.g. -74.005974" step="any" required>
+              </div>
+              <div class="field">
+                <label>Radius (meters)</label>
+                <input type="number" id="fenceRadius" placeholder="e.g. 100" min="10" required>
+              </div>
+              <div class="fence-actions">
+                <button type="button" class="btn-secondary" id="useCurrentLocation">📍 Use Device's Current Location</button>
+                <button type="submit" class="btn-primary">Save Geo-fence</button>
+              </div>
+              <p id="fenceMsg" class="success-msg"></p>
+            </form>
+          </div>
+
+        </div><!-- /panels-grid -->
+      </div><!-- /devicePanel -->
+    </main>
+  </div><!-- /portal -->
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="portal.js"></script>
+</body>
+</html>

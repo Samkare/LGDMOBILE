@@ -38,6 +38,7 @@ public class AdminReceiver extends DeviceAdminReceiver {
 	private void writeToDB() {
 		FirebaseAuth auth = FirebaseAuth.getInstance();
 		FirebaseUser user = auth.getCurrentUser();
+		if (user == null) return;
 		FirebaseDatabase firebaseDatabase = FirebaseDatabase.getInstance();
 		DatabaseReference databaseReference = firebaseDatabase.getReference("users");
 		Query query = databaseReference.child("childs").orderByChild("email").equalTo(user.getEmail());

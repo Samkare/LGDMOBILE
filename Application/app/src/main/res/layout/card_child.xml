@@ -72,6 +72,39 @@
         </LinearLayout>
 
         <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="64dp"
+            android:paddingRight="@dimen/margin_8dp"
+            android:paddingBottom="@dimen/margin_8dp">
+
+            <TextView
+                android:id="@+id/txtEnrollmentStatus"
+                style="@style/CardBody"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/enrollment_pending"
+                tools:text="Enrollment completed" />
+
+            <TextView
+                android:id="@+id/txtDeviceSummary"
+                style="@style/CardBody"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/device_info_waiting"
+                tools:text="SM-A52 • Battery 67% • Sync OK" />
+
+            <TextView
+                android:id="@+id/txtComplianceStatus"
+                style="@style/CardBody"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/compliance_attention_needed"
+                tools:text="Compliance OK" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/layoutDeletedApp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

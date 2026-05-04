@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="LGDMDC Access Portal">
+    <title>LGDMDC Access Portal</title>
+    <link rel="icon" type="image/ico" href="images/favicon.png">
+    <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+    <div class="portal-auth" id="authScreen">
+        <div class="auth-card">
+            <img src="images/lgd-logo.jpg" alt="LGDMDC">
+            <p class="eyebrow">Secure Access</p>
+                <h1>LGDMDC Admin Portal</h1>
+            <p>Use the same administrator account credentials that you use in the Android app.</p>
+            <form id="loginForm" class="auth-form">
+                <label>
+                    <span>Email</span>
+                    <input type="email" id="loginEmail" placeholder="admin@example.com" required>
+                </label>
+                <label>
+                    <span>Password</span>
+                    <input type="password" id="loginPassword" placeholder="Password" required>
+                </label>
+                <button type="submit" class="primary-button">Sign In</button>
+            </form>
+            <p id="loginError" class="error-text"></p>
+        </div>
+    </div>
+
+    <div class="portal-shell hidden" id="portalShell">
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="images/lgd-logo.jpg" alt="LGDMDC">
+                <div>
+                    <p class="eyebrow">Access Portal</p>
+                    <h1>LGDMDC</h1>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-section="overview">Overview</button>
+                <button class="nav-item" data-section="children">Devices</button>
+                <button class="nav-item" data-section="details">Device Details</button>
+                <button class="nav-item" data-section="enrollment">Enrollment</button>
+                <button class="nav-item" data-section="policies">Policies</button>
+                <button class="nav-item" data-section="commands">Commands</button>
+                <button class="nav-item" data-section="notifications">Notifications</button>
+                <button class="nav-item" data-section="audit">Audit Logs</button>
+            </nav>
+            <div class="sidebar-card">
+                <p class="eyebrow">Live Backend</p>
+                <h2>Firebase Connected</h2>
+                <p>Reads and writes map directly to the same `users` tree used by the Android clients.</p>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">LGD Mobile Traker</p>
+                    <h2>LGD Device Command Center</h2>
+                </div>
+                <div class="topbar-actions">
+                    <div class="session-card">
+                        <span class="session-dot"></span>
+                        <div>
+                            <strong>Signed in as Admin</strong>
+                            <p id="parentName">Administrator</p>
+                        </div>
+                    </div>
+                    <button class="ghost-button" id="signOutButton">Sign Out</button>
+                </div>
+            </header>
+
+            <section class="hero">
+                <div class="hero-copy">
+                    <p class="eyebrow">Live status</p>
+                    <h3>Track enrolled devices, issue restrictions, and review compliance from one portal.</h3>
+                    <p>This portal reads managed devices, enrollments, policies, and audit logs from Firebase Realtime Database.</p>
+                </div>
+                <div class="hero-actions">
+                    <button class="primary-button" id="generatePortalCode">Generate Enrollment Code</button>
+                    <button class="ghost-button" id="refreshPortalState">Refresh Live Data</button>
+                </div>
+            </section>
+
+            <p id="portalMessage" class="helper-text"></p>
+
+            <section class="section active" id="section-overview">
+                <div class="module-grid" id="moduleGrid">
+                    <button type="button" class="module-card" data-section-target="overview">
+                        <p class="eyebrow">Dashboard</p>
+                        <h3>Overview</h3>
+                        <p>Device summary, quick actions, live location, and alerts.</p>
+                    </button>
+                    <button type="button" class="module-card" data-section-target="children">
+                        <p class="eyebrow">Inventory</p>
+                        <h3>Devices</h3>
+                        <p>All enrolled office devices and their current control state.</p>
+                    </button>
+                    <button type="button" class="module-card" data-section-target="details">
+                        <p class="eyebrow">Profile</p>
+                        <h3>Device Details</h3>
+                        <p>Full device information, compliance, admin, owner, and storage status.</p>
+                    </button>
+                    <button type="button" class="module-card" data-section-target="enrollment">
+                        <p class="eyebrow">Onboarding</p>
+                        <h3>Enrollment</h3>
+                        <p>Create codes and review the current device enrollment queue.</p>
+                    </button>
+                    <button type="button" class="module-card" data-section-target="policies">
+                        <p class="eyebrow">Controls</p>
+                        <h3>Policies</h3>
+                        <p>Create reusable policies, apply them to devices, and clean up old profiles.</p>
+                    </button>
+                    <button type="button" class="module-card" data-section-target="commands">
+                        <p class="eyebrow">Actions</p>
+                        <h3>Commands</h3>
+                        <p>Push sync, lock, kiosk, and refresh commands to managed devices.</p>
+                    </button>
+                    <button type="button" class="module-card" data-section-target="notifications">
+                        <p class="eyebrow">Alerts</p>
+                        <h3>Notifications</h3>
+                        <p>Review mirrored device notifications and recent app alerts.</p>
+                    </button>
+                    <button type="button" class="module-card" data-section-target="audit">
+                        <p class="eyebrow">Traceability</p>
+                        <h3>Audit Logs</h3>
+                        <p>Track portal actions, policy changes, and command history.</p>
+                    </button>
+                </div>
+
+                <div class="stats-grid">
+                    <article class="stat-card">
+                        <p>Managed devices</p>
+                        <strong id="statChildren">0</strong>
+                    </article>
+                    <article class="stat-card">
+                        <p>Compliant devices</p>
+                        <strong id="statCompliant">0</strong>
+                    </article>
+                    <article class="stat-card">
+                        <p>Active enrollment codes</p>
+                        <strong id="statCodes">0</strong>
+                    </article>
+                    <article class="stat-card">
+                        <p>Policy changes today</p>
+                        <strong id="statPolicyChanges">0</strong>
+                    </article>
+                </div>
+
+                <div class="panel-grid">
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">Current enrollment</p>
+                                <h3>Pending codes</h3>
+                            </div>
+                        </div>
+                        <div id="overviewEnrollmentList" class="stack-list"></div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">Compliance alerts</p>
+                                <h3>Needs attention</h3>
+                            </div>
+                        </div>
+                        <div id="overviewAlerts" class="stack-list"></div>
+                    </article>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">Unified control</p>
+                            <h3>Single device dashboard</h3>
+                        </div>
+                    </div>
+                    <div class="policy-layout">
+                        <div class="policy-list" id="overviewDeviceList"></div>
+                        <div class="policy-editor">
+                            <h4 id="overviewDeviceName">Select a device</h4>
+                            <div class="overview-summary" id="overviewDeviceSummary"></div>
+                            <div class="stack-list" id="overviewLocationPanel"></div>
+                            <div class="stack-list" id="overviewLocationHistory"></div>
+                            <div class="stack-list" id="overviewNotificationPreview"></div>
+                            <div class="form-actions">
+                                <button type="button" class="ghost-button" id="overviewOpenPolicies">Open Policy Editor</button>
+                                <button type="button" class="ghost-button danger-button" id="detachDeviceButton">Detach Device</button>
+                                <button type="button" class="primary-button danger-fill-button" id="deleteDeviceButton">Delete Device</button>
+                            </div>
+                            <p class="helper-text">Detach keeps the device record but removes it from this administrator. Delete removes the managed device record from Firebase.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section" id="section-children">
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">Device roster</p>
+                            <h3>Managed devices</h3>
+                        </div>
+                    </div>
+                    <div id="childrenGrid" class="children-grid"></div>
+                </div>
+            </section>
+
+            <section class="section" id="section-details">
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">Full device profile</p>
+                            <h3>Device details</h3>
+                        </div>
+                    </div>
+                    <div class="policy-layout">
+                        <div class="policy-list" id="detailsDeviceList"></div>
+                        <div class="policy-editor">
+                            <h4 id="detailsDeviceName">Select a device</h4>
+                            <div class="overview-summary" id="detailsDeviceSummary"></div>
+                            <div class="stack-list" id="detailsCompliancePanel"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section" id="section-enrollment">
+                <div class="panel-grid">
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">Code management</p>
+                                <h3>Enrollment queue</h3>
+                            </div>
+                        </div>
+                        <div id="enrollmentQueue" class="stack-list"></div>
+                    </article>
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">Instructions</p>
+                                <h3>Device enrollment flow</h3>
+                            </div>
+                        </div>
+                        <ol class="steps">
+                            <li>Generate an enrollment code from this portal.</li>
+                            <li>Install LGDMDC on the office device.</li>
+                            <li>Sign in the device user and enter the enrollment code.</li>
+                            <li>Finish permissions until compliance is complete.</li>
+                            <li>Confirm device info and restrictions sync back here.</li>
+                        </ol>
+                    </article>
+                </div>
+            </section>
+
+            <section class="section" id="section-policies">
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">Admin restrictions</p>
+                            <h3>Application restriction console</h3>
+                        </div>
+                    </div>
+                    <div class="policy-layout">
+                        <div class="policy-list" id="policyChildList"></div>
+                        <div class="policy-workspace">
+                            <form class="policy-editor" id="policyEditor">
+                                <h4 id="policyEditorName">Select a device</h4>
+                                <p class="helper-text" id="policyCapabilityNote"></p>
+                                <div class="stack-item">
+                                    <h4>Restrict installed applications</h4>
+                                    <p>Search the installed app list below and turn on `Restricted` for apps like Facebook or YouTube. If you want only selected apps to work, enable allow-only mode and mark those apps as `Allowed`.</p>
+                                </div>
+                                <label class="toggle-row">
+                                    <span>Allow only selected apps</span>
+                                    <input type="checkbox" id="policyAllowOnlyMode">
+                                </label>
+                                <label>
+                                    <span>Search installed apps</span>
+                                    <input type="text" id="policyAppSearch" placeholder="Search Facebook, YouTube, Instagram">
+                                </label>
+                                <div class="form-actions preset-actions">
+                                    <button type="button" class="ghost-button" id="presetLgdOfficeOnly">LGD Office Only</button>
+                                    <button type="button" class="ghost-button" id="presetWorkApps">Work Essentials</button>
+                                    <button type="button" class="ghost-button" id="presetBlockSocial">Block Social Apps</button>
+                                    <button type="button" class="ghost-button" id="presetAllowAllApps">Allow All</button>
+                                    <button type="button" class="ghost-button" id="presetClearRestrictions">Clear All</button>
+                                </div>
+                                <div class="stack-list" id="blockedAppsSummary"></div>
+                                <div class="stack-list" id="portalAppList"></div>
+                                <div class="form-actions">
+                                    <button type="button" class="ghost-button danger-button" id="policyDetachDevice">Detach Device</button>
+                                    <button type="button" class="ghost-button danger-button" id="policyDeleteDevice">Delete Device</button>
+                                </div>
+                                <div class="policy-hidden-fields">
+                                    <input type="checkbox" id="policyLockDevice">
+                                    <input type="checkbox" id="policyBlockSettings">
+                                    <input type="checkbox" id="policyBlockPlayStore">
+                                    <input type="checkbox" id="policyBlockCamera">
+                                    <input type="checkbox" id="policyBlockInstalls">
+                                    <input type="checkbox" id="policyKioskMode">
+                                    <input type="checkbox" id="policyDisableStatusBar">
+                                    <input type="checkbox" id="policyDisableKeyguard">
+                                    <input type="number" id="policyScreenMinutes" min="0" placeholder="120">
+                                    <input type="number" id="policyGeoFenceRadius" min="0" placeholder="250">
+                                </div>
+                            </form>
+
+                            <div class="policy-editor policy-profile-panel policy-profile-panel--minimal">
+                                <h4>Saved restriction templates</h4>
+                                <p class="helper-text">Optional only. Save common blocked-app sets if you want to reuse them later.</p>
+                                <label>
+                                    <span>Template name</span>
+                                    <input type="text" id="policyProfileName" placeholder="Social Media Block">
+                                </label>
+                                <div class="form-actions">
+                                    <button type="button" class="ghost-button" id="newPolicyProfile">New Profile</button>
+                                    <button type="button" class="ghost-button" id="savePolicyProfile">Save Profile</button>
+                                    <button type="button" class="primary-button" id="applyPolicyProfile">Apply To Device</button>
+                                </div>
+                                <div class="stack-list" id="policyProfilesList"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section" id="section-commands">
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">Remote commands</p>
+                            <h3>Command queue</h3>
+                        </div>
+                    </div>
+                    <div class="policy-layout">
+                        <div class="policy-list" id="commandChildList"></div>
+                        <div class="policy-editor">
+                            <h4 id="commandEditorName">Select a device</h4>
+                            <p class="helper-text" id="commandCapabilityNote"></p>
+                            <div class="form-actions">
+                                <button type="button" class="ghost-button" id="commandSyncNow">Sync Now</button>
+                                <button type="button" class="ghost-button" id="commandRefreshApps">Refresh Apps</button>
+                                <button type="button" class="ghost-button" id="commandLockNow">Lock Now</button>
+                                <button type="button" class="ghost-button" id="commandUnlockNow">Unlock Now</button>
+                                <button type="button" class="ghost-button" id="commandEnableKiosk">Enable Kiosk</button>
+                                <button type="button" class="ghost-button" id="commandDisableKiosk">Disable Kiosk</button>
+                            </div>
+                            <div class="timeline" id="commandTimeline"></div>
+                            <p class="helper-text">Commands are written to Firebase and processed by the managed-device service when it is online.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section" id="section-audit">
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">Traceability</p>
+                            <h3>Audit timeline</h3>
+                        </div>
+                    </div>
+                    <div id="auditTimeline" class="timeline"></div>
+                </div>
+            </section>
+
+            <section class="section" id="section-notifications">
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">Live device alerts</p>
+                            <h3>Notification feed</h3>
+                        </div>
+                    </div>
+                    <div id="notificationsFeed" class="timeline"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <template id="childCardTemplate">
+        <article class="child-card">
+            <div class="child-card-header">
+                <div>
+                    <p class="eyebrow child-name"></p>
+                    <h4 class="device-model"></h4>
+                </div>
+                <span class="badge compliance-badge"></span>
+            </div>
+            <div class="child-metrics">
+                <div>
+                    <span>Battery</span>
+                    <strong class="battery"></strong>
+                </div>
+                <div>
+                    <span>Last Sync</span>
+                    <strong class="last-sync"></strong>
+                </div>
+                <div>
+                    <span>Location</span>
+                    <strong class="location-status"></strong>
+                </div>
+            </div>
+            <div class="child-policies"></div>
+        </article>
+    </template>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="portal.js"></script>
+</body>
+</html>

@@ -19,6 +19,7 @@ import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 import com.mansourappdevelopment.androidapp.kidsafe.models.App;
 import com.mansourappdevelopment.androidapp.kidsafe.models.Child;
+import com.mansourappdevelopment.androidapp.kidsafe.utils.AppFilterUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -80,6 +81,9 @@ public class UploadAppsService extends JobService {
     }
 
     private void prepareData(ArrayList<App> apps) {
+        if (apps == null) {
+            apps = new ArrayList<>();
+        }
 
         ArrayList<App> appsList = new ArrayList<>();
         getInstalledApplication();
@@ -126,9 +130,7 @@ public class UploadAppsService extends JobService {
         Iterator<ApplicationInfo> iterator = applicationInfoList.iterator();
         while (iterator.hasNext()) {
             ApplicationInfo applicationInfo = iterator.next();
-            if (applicationInfo.packageName.contains("com.google") || applicationInfo.packageName.matches("com.android.chrome"))
-                continue;
-            if ((applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) {
+            if (!AppFilterUtils.shouldShowInAppLocking(this, applicationInfo, packageManager)) {
                 iterator.remove();
             }
         }
@@ -143,7 +145,7 @@ public class UploadAppsService extends JobService {
                     apps = new ArrayList<>();
                     DataSnapshot nodeShot = dataSnapshot.getChildren().iterator().next();
                     Child child = nodeShot.getValue(Child.class);
-                    apps = child.getApps();
+                    apps = child != null ? child.getApps() : new ArrayList<App>();
 
                     prepareData(apps);
                 }

@@ -48,12 +48,18 @@ import com.mansourappdevelopment.androidapp.kidsafe.dialogfragments.LoadingDialo
 import com.mansourappdevelopment.androidapp.kidsafe.interfaces.OnConfirmationListener;
 import com.mansourappdevelopment.androidapp.kidsafe.interfaces.OnGoogleChildSignUp;
 import com.mansourappdevelopment.androidapp.kidsafe.models.Child;
+import com.mansourappdevelopment.androidapp.kidsafe.models.DeviceInfo;
+import com.mansourappdevelopment.androidapp.kidsafe.models.Enrollment;
+import com.mansourappdevelopment.androidapp.kidsafe.models.EnrollmentStatus;
 import com.mansourappdevelopment.androidapp.kidsafe.models.Parent;
+import com.mansourappdevelopment.androidapp.kidsafe.models.Policy;
 import com.mansourappdevelopment.androidapp.kidsafe.utils.Constant;
+import com.mansourappdevelopment.androidapp.kidsafe.utils.SharedPrefsUtils;
 import com.mansourappdevelopment.androidapp.kidsafe.utils.Validators;
 
 import de.hdodenhof.circleimageview.CircleImageView;
 
+import java.util.HashMap;
 
 public class SignUpActivity extends AppCompatActivity implements OnConfirmationListener, OnGoogleChildSignUp {
 	private static final String TAG = "SingUpActivityTAG";
@@ -75,6 +81,10 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 	private boolean googleAuth = false;
 	private boolean parent = true;
 	private boolean validParent = false;
+	private boolean customProfileImageSelected = false;
+	private String resolvedParentEmail;
+	private String resolvedParentUid;
+	private String enrollmentCode;
 	
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
@@ -106,24 +116,12 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 			
 			@Override
 			public void afterTextChanged(Editable editable) {
-				Query query = databaseReference.child("parents").orderByChild("email").equalTo(txtParentEmail.getText().toString().toLowerCase());
-				query.addListenerForSingleValueEvent(new ValueEventListener() {
-					@Override
-					public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-						validParent = dataSnapshot.exists();
-						Log.i(TAG, "onDataChange: " + validParent);
-					}
-					
-					@Override
-					public void onCancelled(@NonNull DatabaseError databaseError) {
-					
-					}
-				});
+				if (parent) {
+					return;
+				}
+				validateEnrollmentCode(editable.toString());
 			}
 		});
-		if (!parent) {
-			txtParentEmail.setVisibility(View.VISIBLE);
-		}
 		
 		txtSignUpPassword = findViewById(R.id.txtSignUpPassword);
 		txtSignUpName = findViewById(R.id.txtSignUpName);
@@ -149,9 +147,18 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 		btnSignUpWithGoogle.setOnClickListener(new View.OnClickListener() {
 			@Override
 			public void onClick(View v) {
+				if (!parent) {
+					Toast.makeText(SignUpActivity.this, getString(R.string.child_google_signup_not_supported), Toast.LENGTH_SHORT).show();
+					return;
+				}
 				signInWithGoogle();
 			}
 		});
+		if (!parent) {
+			txtParentEmail.setVisibility(View.VISIBLE);
+			txtParentEmail.setHint(getString(R.string.enrollment_code));
+			btnSignUpWithGoogle.setVisibility(View.GONE);
+		}
 		
 	}
 	
@@ -165,20 +172,26 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 				public void onComplete(@NonNull Task<AuthResult> task) {
 					stopLoadingFragment(loadingDialogFragment);
 					if (task.isSuccessful()) {
-						signUpRoutine(txtParentEmail.getText().toString().toLowerCase());
+						String parentEmailValue = parent ? txtParentEmail.getText().toString().toLowerCase() : resolvedParentEmail;
+						signUpRoutine(parentEmailValue);
 					} else {
-						String errorCode = ((FirebaseAuthException) task.getException()).getErrorCode();
+						String errorCode = getAuthErrorCode(task);
 						switch (errorCode) {
 							case "ERROR_INVALID_EMAIL":
 								txtSignUpEmail.setError(getString(R.string.enter_valid_email));
 								break;
 							case "ERROR_EMAIL_ALREADY_IN_USE":
-								txtSignUpEmail.setError(getString(R.string.email_is_already_in_use));
+								if (!parent && validParent) {
+									reEnrollExistingChild(txtSignUpEmail.getText().toString().toLowerCase(), txtSignUpPassword.getText().toString(), resolvedParentEmail);
+								} else {
+									txtSignUpEmail.setError(getString(R.string.email_is_already_in_use));
+								}
 								break;
 							case "ERROR_WEAK_PASSWORD":
 								txtSignUpPassword.setError(getString(R.string.weak_password));
 								break;
 							default:
+								Log.w(TAG, "signUp failed", task.getException());
 								Toast.makeText(SignUpActivity.this, getString(R.string.sign_up_falied), Toast.LENGTH_SHORT).show();
 							
 						}
@@ -190,27 +203,72 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 	}
 	
 	private void signUpRoutine(String parentEmail) {
+		if (auth.getCurrentUser() == null) {
+			Toast.makeText(this, getString(R.string.authentication_failed), Toast.LENGTH_SHORT).show();
+			return;
+		}
 		uid = auth.getCurrentUser().getUid();
 		Log.i(TAG, "signUpRoutine: UID: " + uid);
 		addUserToDB(parentEmail, parent);
+		if (!parent) {
+			claimEnrollmentCode();
+		}
 		uploadProfileImage(parent);
-		startAccountVerificationActivity();
+		startSignedInActivity();
+	}
+
+	private void reEnrollExistingChild(final String email, final String password, final String parentEmail) {
+		final LoadingDialogFragment loadingDialogFragment = new LoadingDialogFragment();
+		startLoadingFragment(loadingDialogFragment);
+		auth.signInWithEmailAndPassword(email, password).addOnCompleteListener(this, new OnCompleteListener<AuthResult>() {
+			@Override
+			public void onComplete(@NonNull Task<AuthResult> task) {
+				stopLoadingFragment(loadingDialogFragment);
+				if (!task.isSuccessful() || auth.getCurrentUser() == null) {
+					txtSignUpPassword.setError(getString(R.string.use_existing_password_for_reenroll));
+					txtSignUpPassword.requestFocus();
+					return;
+				}
+				uid = auth.getCurrentUser().getUid();
+				addUserToDB(parentEmail, false);
+				claimEnrollmentCode();
+				uploadProfileImage(false);
+				SharedPrefsUtils.setBooleanPreference(SignUpActivity.this, Constant.CHILD_FIRST_LAUNCH, true);
+				Toast.makeText(SignUpActivity.this, getString(R.string.device_reenrolled_successfully), Toast.LENGTH_SHORT).show();
+				startActivity(new Intent(SignUpActivity.this, PermissionsActivity.class));
+				finish();
+			}
+		});
 	}
 	
-	private void startAccountVerificationActivity() {
-		Intent intent = new Intent(this, AccountVerificationActivity.class);
+	private void startSignedInActivity() {
+		Intent intent;
+		if (parent) {
+			intent = new Intent(this, ParentSignedInActivity.class);
+		} else {
+			SharedPrefsUtils.setBooleanPreference(this, Constant.CHILD_FIRST_LAUNCH, true);
+			intent = new Intent(this, PermissionsActivity.class);
+		}
 		startActivity(intent);
+		finish();
 	}
 	
 	private void uploadProfileImage(final boolean parent) {
+		if (auth.getCurrentUser() == null) {
+			return;
+		}
 		if (googleAuth && imageUri == null) {
 			imageUri = auth.getCurrentUser().getPhotoUrl();
+			if (imageUri == null) {
+				setDefaultProfileImage(parent);
+				return;
+			}
 			if (parent)
 				databaseReference.child("parents").child(uid).child("profileImage").setValue(imageUri.toString());
 			else
 				databaseReference.child("childs").child(uid).child("profileImage").setValue(imageUri.toString());
 			
-		} else if (!googleAuth) {
+		} else if (!googleAuth && customProfileImageSelected && imageUri != null) {
 			final StorageReference profileImageStorageReference = storageReference.child(uid + "_profileImage");
 			profileImageStorageReference.putFile(imageUri).addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
 				@Override
@@ -232,8 +290,11 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 				@Override
 				public void onFailure(@NonNull Exception e) {
 					Toast.makeText(SignUpActivity.this, getString(R.string.image_upload_error), Toast.LENGTH_SHORT).show();
+					setDefaultProfileImage(parent);
 				}
 			});
+		} else {
+			setDefaultProfileImage(parent);
 		}
 	}
 	
@@ -254,8 +315,23 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 			databaseReference.child("parents").child(uid).setValue(p);
 		} else {
 			Child c = new Child(name, email, parentEmail);
+			c.setParentUid(resolvedParentUid);
+			c.setPolicy(new Policy());
+			c.setDeviceInfo(new DeviceInfo());
+			EnrollmentStatus enrollmentStatus = new EnrollmentStatus();
+			enrollmentStatus.setEnrolled(true);
+			enrollmentStatus.setCompleted(false);
+			c.setEnrollmentStatus(enrollmentStatus);
 			databaseReference.child("childs").child(uid).setValue(c);
 		}
+	}
+
+	private void setDefaultProfileImage(boolean parent) {
+		String defaultImageUri = Uri.parse("android.resource://" + getPackageName() + "/" + R.drawable.ic_profile_image).toString();
+		if (parent)
+			databaseReference.child("parents").child(uid).child("profileImage").setValue(defaultImageUri);
+		else
+			databaseReference.child("childs").child(uid).child("profileImage").setValue(defaultImageUri);
 	}
 	
 	private void startLoadingFragment(LoadingDialogFragment loadingDialogFragment) {
@@ -281,8 +357,8 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 		}
 		
 		if (!parent) {
-			if (!Validators.isValidEmail(txtParentEmail.getText().toString().toLowerCase()) || !validParent) {
-				txtParentEmail.setError(getString(R.string.this_email_isnt_registered_as_parent));
+			if (txtParentEmail.getText().toString().trim().isEmpty() || !validParent) {
+				txtParentEmail.setError(getString(R.string.invalid_enrollment_code));
 				txtParentEmail.requestFocus();
 				return false;
 			}
@@ -293,18 +369,6 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 			txtSignUpPassword.requestFocus();
 			return false;
 		}
-		
-		
-		if (!Validators.isValidImageURI(imageUri)) {
-			ConfirmationDialogFragment confirmationDialogFragment = new ConfirmationDialogFragment();
-			Bundle bundle = new Bundle();
-			bundle.putString(Constant.CONFIRMATION_MESSAGE, getString(R.string.would_you_love_to_add_a_profile_image));
-			confirmationDialogFragment.setArguments(bundle);
-			confirmationDialogFragment.setCancelable(false);
-			confirmationDialogFragment.show(fragmentManager, Constant.CONFIRMATION_FRAGMENT_TAG);
-			return false;
-		}
-		
 		if (!Validators.isInternetAvailable(this)) {
 			startInformationDialogFragment();
 			return false;
@@ -345,6 +409,7 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 		
 		if (requestCode == Constant.PICK_IMAGE_REQUEST && resultCode == RESULT_OK && data != null && data.getData() != null) {
 			imageUri = data.getData();
+			customProfileImageSelected = true;
 			imgProfile.setImageURI(imageUri);
 		}
 		
@@ -373,8 +438,14 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 					//Toast.makeText(SignUpActivity.this, getString(R.string.authentication_succeeded), Toast.LENGTH_SHORT).show();
 					FirebaseUser user = auth.getCurrentUser();
 					googleAuth = true;
-					getParentEmail();
-					
+					if (parent) {
+						signUpRoutine("");
+					} else {
+						getParentEmail();
+					}
+				} else {
+					Log.w(TAG, "firebaseAuthWithGoogle failed", task.getException());
+					Toast.makeText(SignUpActivity.this, getString(R.string.authentication_failed), Toast.LENGTH_SHORT).show();
 				}
 				
 			}
@@ -386,6 +457,73 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 		googleChildSignUpDialogFragment.setCancelable(false);
 		googleChildSignUpDialogFragment.show(fragmentManager, Constant.GOOGLE_CHILD_SIGN_UP);
 	}
+
+	private void validateEnrollmentCode(String codeValue) {
+		enrollmentCode = codeValue.trim().toUpperCase();
+		validParent = false;
+		resolvedParentEmail = null;
+		resolvedParentUid = null;
+		if (enrollmentCode.isEmpty()) {
+			return;
+		}
+		databaseReference.child("enrollments").child(enrollmentCode).addListenerForSingleValueEvent(new ValueEventListener() {
+			@Override
+			public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+				Enrollment enrollment = dataSnapshot.getValue(Enrollment.class);
+				if (enrollment != null
+						&& Constant.ENROLLMENT_PENDING.equals(enrollment.getStatus())
+						&& isEnrollmentActive(enrollment)) {
+					validParent = true;
+					resolvedParentEmail = enrollment.getParentEmail();
+					resolvedParentUid = enrollment.getParentUid();
+				} else {
+					if (enrollment != null && Constant.ENROLLMENT_PENDING.equals(enrollment.getStatus()) && !isEnrollmentActive(enrollment)) {
+						dataSnapshot.getRef().removeValue();
+						txtParentEmail.setError(getString(R.string.enrollment_code_expired));
+					}
+					validParent = false;
+					resolvedParentEmail = null;
+					resolvedParentUid = null;
+				}
+				Log.i(TAG, "validateEnrollmentCode: " + validParent);
+			}
+
+			@Override
+			public void onCancelled(@NonNull DatabaseError databaseError) {
+				validParent = false;
+			}
+		});
+	}
+
+	private void claimEnrollmentCode() {
+		if (enrollmentCode == null || enrollmentCode.isEmpty()) {
+			return;
+		}
+		databaseReference.child("enrollments").child(enrollmentCode).child("status").setValue(Constant.ENROLLMENT_CLAIMED);
+		databaseReference.child("enrollments").child(enrollmentCode).child("claimedAt").setValue(System.currentTimeMillis());
+		databaseReference.child("enrollments").child(enrollmentCode).child("childUid").setValue(uid);
+		databaseReference.child("enrollments").child(enrollmentCode).child("childEmail").setValue(auth.getCurrentUser().getEmail());
+		writeAuditLog("child_enrolled", uid, enrollmentCode);
+	}
+
+	private boolean isEnrollmentActive(Enrollment enrollment) {
+		return enrollment.getCreatedAt() > 0 && (System.currentTimeMillis() - enrollment.getCreatedAt()) <= Constant.ENROLLMENT_VALIDITY_MS;
+	}
+
+	private void writeAuditLog(String action, String childUidValue, String detail) {
+		String key = databaseReference.child("auditLogs").push().getKey();
+		if (key == null) {
+			return;
+		}
+		HashMap<String, Object> log = new HashMap<>();
+		log.put("action", action);
+		log.put("actorUid", uid);
+		log.put("parentUid", resolvedParentUid);
+		log.put("childUid", childUidValue);
+		log.put("detail", detail);
+		log.put("createdAt", System.currentTimeMillis());
+		databaseReference.child("auditLogs").child(key).setValue(log);
+	}
 	
 	@Override
 	public void onConfirm() {
@@ -395,10 +533,18 @@ public class SignUpActivity extends AppCompatActivity implements OnConfirmationL
 	
 	@Override
 	public void onConfirmationCancel() {
-		imageUri = Uri.parse("android.resource://com.mansourappdevelopment.androidapp.kidsafe/drawable/ic_default_avatar");
-		signUp(txtSignUpEmail.getText().toString().toLowerCase(), txtSignUpPassword.toString());
-		//TODO:: default image here
+		customProfileImageSelected = false;
+		imageUri = null;
+		signUp(txtSignUpEmail.getText().toString().toLowerCase(), txtSignUpPassword.getText().toString());
 		Log.i(TAG, "onConfirmationCancel: DONE");
+	}
+
+	private String getAuthErrorCode(Task<AuthResult> task) {
+		Exception exception = task.getException();
+		if (exception instanceof FirebaseAuthException) {
+			return ((FirebaseAuthException) exception).getErrorCode();
+		}
+		return "";
 	}
 	
 	@Override

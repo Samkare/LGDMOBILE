@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name" translatable="false">KidSafe</string>
+    <string name="app_name" translatable="false">LGDMDC</string>
     <string name="id" translatable="false">487946012349-brimdf043dkkn6de7uspdv91mo7rc9s0.apps.googleusercontent.com</string>
-    <string name="parent_name">Parent Name</string>
+    <string name="parent_name">Admin Name</string>
     <string name="login_button">Login</string>
     <string name="forgot_your_password">Forgot your password?</string>
     <string name="or">OR</string>
@@ -10,21 +10,21 @@
     <string name="password">Password</string>
     <string name="sign_up">Sign up</string>
     <string name="sign_up_here">Sign up here</string>
-    <string name="parent_email">Parent email address</string>
+    <string name="parent_email">Admin email address</string>
     <string name="enter_your_email_address">Please enter your email address to request a password reset.</string>
     <string name="your_email">Your email</string>
-    <string name="child_name">Child Name</string>
+    <string name="child_name">Device Name</string>
     <string name="activity_log">Activity Log</string>
     <string name="apps">Apps</string>
     <string name="location">Location</string>
     <string name="child_app_name">App name</string>
-    <string name="this_app_is_blocked_by_your_parents">Is blocked by your parents</string>
+    <string name="this_app_is_blocked_by_your_parents">This application is restricted from the admin portal</string>
     <string name="web_filter" translatable="false">Web Filter</string>
     <string name="select_geofence_s_center">Center</string>
     <string name="diameter_in_meters">Diameter in meters</string>
-    <string name="device_admin_description">Allow KidSafe to lock the device</string>
-    <string name="device_admin" translatable="false">KidSafe</string>
-    <string name="device_admin_explanation">KidSafe need to be device admin to be able to lock the phone</string>
+    <string name="device_admin_description">Allow LGDMDC to lock the device</string>
+    <string name="device_admin" translatable="false">LGDMDC</string>
+    <string name="device_admin_explanation">LGDMDC needs device admin access to lock the phone</string>
     <string name="device_admin_enabled">Device Admin Enabled</string>
     <string name="device_admin_disabled">Device Admin Disabled</string>
     <string name="ok">OK</string>
@@ -53,14 +53,15 @@
     <string name="wrong_password">Wrong password</string>
     <string name="loading">Loading…</string>
     <string name="enter_your_password">Enter your password</string>
-    <string name="this_email_isnt_registered_as_parent">This email isn\'t registered as a parent</string>
+    <string name="this_email_isnt_registered_as_parent">This email isn\'t registered as an administrator</string>
     <string name="verification_email_sent_it_may_be_within_your_drafts">Verification email sent</string>
+    <string name="verification_email_failed">Verification email could not be sent</string>
     <string name="email_is_already_in_use">Email is already in use</string>
     <string name="weak_password">Weak password</string>
     <string name="sign_up_falied">Signup Failed</string>
     <string name="enter_valid_password">Enter a valid password</string>
-    <string name="kid" translatable="false">Kid</string>
-    <string name="safe" translatable="false">Safe</string>
+    <string name="kid" translatable="false">LGD</string>
+    <string name="safe" translatable="false">MDC</string>
     <string name="image_uploaded_successfully">Image uploaded successfully</string>
     <string name="image_upload_error">Image upload error</string>
 
@@ -86,40 +87,42 @@
     <string name="do_you_want_to_logout">Do you want to logout?</string>
     <string name="account_deleted">Account Deleted</string>
     <string name="password_updated">Password updated</string>
-    <string name="kids">Kids</string>
-    <string name="no_kids_added_yet">No kids added yet</string>
+    <string name="kids">Devices</string>
+    <string name="no_kids_added_yet">No devices added yet</string>
     <string name="back">Back</string>
     <string name="next">Next</string>
     <string name="permission_explanation">Permission Explanation</string>
-    <string name="permission_explanation_main">To allow KidSafe to function properly, please accept the following permissions.</string>
-    <string name="permission_explanation_sms">We need to be able to read the messages in order to show them to the parent.</string>
-    <string name="permission_explanation_phone_calls">We need to be able to get the phone calls information in order to show them to the parent.</string>
-    <string name="permission_explanation_settings">In order to lock the child\'s phone, lock and unlock the apps, we need the following permissions.</string>
+    <string name="permission_explanation_main">To allow LGDMDC to function properly, please accept the following permissions.</string>
+    <string name="permission_explanation_sms">We need to be able to read messages in order to show them to the administrator.</string>
+    <string name="permission_explanation_phone_calls">We need to collect phone call information in order to show it to the administrator.</string>
+    <string name="permission_explanation_settings">In order to lock the managed device and block or unlock apps, we need the following permissions.</string>
     <string name="send_sms_permission">Send SMS Permission</string>
     <string name="read_sms_permission">Read SMS Permission</string>
     <string name="receive_sms_permission">Receive SMS Permission</string>
     <string name="permission_granted">Permission Granted</string>
     <string name="permission_denied">Permission Denied</string>
-    <string name="send_sms_explanation">This permission is needed to be able to see the messages your child sends</string>
+    <string name="send_sms_explanation">This permission is needed to review messages sent from the managed device</string>
     <string name="phone_state_permission">Phone state permission</string>
     <string name="read_call_log_permission">Read call log permission</string>
     <string name="read_contacts_permission">Read contacts permission</string>
-    <string name="read_sms_explanation">This permission is needed to be able to read your child\'s messages</string>
-    <string name="receive_sms_explanation">This permission is needed to be able to read the messages received by your child</string>
-    <string name="read_phone_state_explanation">This permission is needed to be able to see your child calls info</string>
-    <string name="read_call_log_explanation">This permission is needed to let you see your child\'s call log</string>
-    <string name="read_contacts_explanation">This permission is needed to get the names of your child\'s contacts</string>
+    <string name="read_sms_explanation">This permission is needed to read messages on the managed device</string>
+    <string name="receive_sms_explanation">This permission is needed to read incoming messages on the managed device</string>
+    <string name="read_phone_state_explanation">This permission is needed to review phone call information for the managed device</string>
+    <string name="read_call_log_explanation">This permission is needed to review call logs for the managed device</string>
+    <string name="read_contacts_explanation">This permission is needed to read contacts stored on the managed device</string>
     <string name="location_permission">Location permission</string>
     <string name="write_settings_permission">Write settings permission</string>
     <string name="overlay_permission">Overlay permission</string>
     <string name="package_usage_permission">Package usage permission</string>
-    <string name="location_permission_explanation">This permission is needed to allow you to get your child\'s location</string>
-    <string name="write_settings_permission_explanation">This permission is needed to allow the KidSafe to block other apps</string>
+    <string name="location_permission_explanation">This permission is needed to allow the administrator to get the device location</string>
+    <string name="write_settings_permission_explanation">This permission is needed to allow LGDMDC to block other apps</string>
     <string name="overlay_permission_explanation">This permission is needed to monitor other apps</string>
-    <string name="package_usage_permission_explanation">This permission is needed to allow KidSafe to get and upload your child\'s apps info</string>
+    <string name="package_usage_permission_explanation">This permission is needed to allow LGDMDC to get and upload device app information</string>
+    <string name="notification_listener_permission">Notification access</string>
+    <string name="notification_listener_permission_explanation">This permission is needed to forward managed-device notifications to the administrator portal</string>
     <string name="finish">Finish</string>
     <string name="device_admin_permission">Device admin permission</string>
-    <string name="please_allow_permissions">Please allow all the permissions to enable KidSafe to work properly</string>
+    <string name="please_allow_permissions">Please allow all the permissions to enable LGDMDC to work properly</string>
     <string name="please_allow_location_permission">Please allow access to the location</string>
     <string name="password_reset_email_sent">Password reset email sent, it may be within your drafts</string>
     <string name="name_validation">Enter a name less than 15 characters</string>
@@ -145,9 +148,9 @@
     <string name="phone_call_permission_explanation">This permission is needed to be able to call the contact</string>
     <string name="who_will_be_using_this_device">Who will be using this device?</string>
     <string name="welcome_to">Welcome to</string>
-    <string name="parent">Parent</string>
-    <string name="child">Child</string>
-    <string name="please_enter_this_child_parent_email">Please enter this child\'s parent email</string>
+    <string name="parent">Admin</string>
+    <string name="child">Device</string>
+    <string name="please_enter_this_child_parent_email">Please enter this device\'s admin email</string>
     <string name="setup_geo_fence_on">Setup a Geo-Fence on</string>
     <string name="please_download_google_play_services">Please download google play services</string>
     <string name="stop">Stop</string>
@@ -162,17 +165,18 @@
     <string name="resend_verification_email">Resend verification email</string>
     <string name="you_re_offline_ncheck_your_connection_and_try_again">You\'re offline \nCheck your connection and try again</string>
     <string name="connected">Connected</string>
+    <string name="disconnected">Disconnected</string>
     <string name="please_enable_your_gps">Please enable your GPS</string>
-    <string name="please_allow_the_following_permissions">Please accept the following permission to allow kidsafe to function properly</string>
-    <string name="about_message">KidSafe is a free and open source android parental control app which allows parents to keep their children\'s activity under control. KidSafe was developed as a graduation project by the members specified below</string>
+    <string name="please_allow_the_following_permissions">Please accept the following permission to allow LGDMDC to function properly</string>
+    <string name="about_message">LGDMDC is an Android office device tracking and device management app that allows administrators and operators to monitor, control, and restrict enrolled mobile devices. This version is maintained for deployment and operations by the team specified below</string>
     <string name="many_thanks_goes_to_freepik_and_smashiocns_for_the_graphics">Many thanks goes to freepik.com and smashiocns.com for the graphics</string>
-    <string name="developers">Developers</string>
-    <string name="mahmoud_mansour">Mahmoud Mansour</string>
-    <string name="khalid_samir">Khalid Samir</string>
-    <string name="supervisor">Supervisor</string>
-    <string name="d_marwa_abbas">D. Marwa Abbas</string>
+    <string name="developers">Operations Team</string>
+    <string name="mahmoud_mansour">Santosh</string>
+    <string name="khalid_samir">LGD USA LLC</string>
+    <string name="supervisor">Support</string>
+    <string name="d_marwa_abbas">santosh@lgdusallc.com</string>
     <string name="_1_0">1.0</string>
-    <string name="select_app_language">Select kidsafe\'s language</string>
+    <string name="select_app_language">Select LGDMDC language</string>
     <string name="enter_your_old_and_new_passowrd">Enter your old and new password</string>
     <string name="old_password">Old password</string>
     <string name="new_password">New password</string>
@@ -181,5 +185,51 @@
     <string name="enter_your_password_to_delete_your_account">Enter your password to delete your account</string>
     <string name="would_you_love_to_add_a_profile_image">Would you like to add a profile image?</string>
     <string name="please_turn_on_the_gps">Please turn on the gps on</string>
+    <string name="enrollment_pending">Enrollment pending</string>
+    <string name="enrollment_in_progress">Enrollment in progress</string>
+    <string name="enrollment_completed">Enrollment completed</string>
+    <string name="device_info_waiting">Waiting for device sync</string>
+    <string name="compliance_ok">Compliance OK</string>
+    <string name="compliance_attention_needed">Compliance needs attention</string>
+    <string name="battery_label">Battery</string>
+    <string name="na_short">N/A</string>
+    <string name="device_sync_ok">Sync OK</string>
+    <string name="device_sync_pending">Sync pending</string>
+    <string name="generate_enrollment_code">Generate Enrollment Code</string>
+    <string name="current_enrollment_code">Enrollment Code: %1$s</string>
+    <string name="no_active_enrollment_code">No active enrollment code</string>
+    <string name="select_device">Select device</string>
+    <string name="device_not_ready">Device not ready, please wait</string>
+    <string name="enrollment_code">Enrollment code</string>
+    <string name="invalid_enrollment_code">Enter a valid enrollment code</string>
+    <string name="enrollment_code_created">Enrollment code created</string>
+    <string name="child_google_signup_not_supported">Use email signup for device enrollment</string>
+    <string name="device_policy">Device Policy</string>
+    <string name="lock_device_policy">Lock device</string>
+    <string name="block_settings_policy">Block Settings app</string>
+    <string name="block_play_store_policy">Block Play Store</string>
+    <string name="block_camera_policy">Block Camera</string>
+    <string name="block_installs_policy">Block app installs</string>
+    <string name="kiosk_mode_policy">Enable kiosk mode</string>
+    <string name="disable_status_bar_policy">Disable status bar</string>
+    <string name="disable_keyguard_policy">Disable lock screen</string>
+    <string name="device_locked_by_parent">This device is locked by your administrator</string>
+    <string name="settings_blocked_by_parent">Settings access is blocked by your administrator</string>
+    <string name="play_store_blocked_by_parent">Play Store access is blocked by your administrator</string>
+    <string name="camera_blocked_by_parent">Camera access is blocked by your administrator</string>
+    <string name="installs_blocked_by_parent">App installation is blocked by your administrator</string>
+    <string name="play_store_title">Play Store</string>
+    <string name="camera_title">Camera</string>
+    <string name="installs_title">Installer</string>
+    <string name="screen_time_minutes">Daily screen time in minutes</string>
+    <string name="apply_screen_time">Apply Screen Time</string>
+    <string name="screen_time_updated">Screen time updated</string>
+    <string name="enter_valid_screen_time">Enter a valid screen time in minutes</string>
+    <string name="unable_to_validate_enrollment">Unable to validate enrollment status</string>
+    <string name="enrollment_code_expired">Enrollment code expired. Generate a new one.</string>
+    <string name="device_owner_required">Device Owner mode is required for full office-device control</string>
+    <string name="notifications_feed">Notifications</string>
+    <string name="use_existing_password_for_reenroll">This email already exists. Use the previous password to re-enroll this device account.</string>
+    <string name="device_reenrolled_successfully">Existing device account re-enrolled successfully</string>
 
 </resources>

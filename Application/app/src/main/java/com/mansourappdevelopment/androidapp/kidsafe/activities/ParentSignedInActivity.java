@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -30,6 +31,7 @@ import com.mansourappdevelopment.androidapp.kidsafe.adapters.ChildAdapter;
 import com.mansourappdevelopment.androidapp.kidsafe.dialogfragments.PhoneLockDialogFragment;
 import com.mansourappdevelopment.androidapp.kidsafe.interfaces.OnChildClickListener;
 import com.mansourappdevelopment.androidapp.kidsafe.models.Child;
+import com.mansourappdevelopment.androidapp.kidsafe.models.Enrollment;
 import com.mansourappdevelopment.androidapp.kidsafe.models.Parent;
 import com.mansourappdevelopment.androidapp.kidsafe.models.ScreenLock;
 import com.mansourappdevelopment.androidapp.kidsafe.models.User;
@@ -37,6 +39,9 @@ import com.mansourappdevelopment.androidapp.kidsafe.utils.Constant;
 import com.squareup.picasso.Picasso;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Random;
 
 import de.hdodenhof.circleimageview.CircleImageView;
 
@@ -61,12 +66,15 @@ public class ParentSignedInActivity extends AppCompatActivity implements OnChild
 	private TextView txtTitle;
 	private FrameLayout toolbar;
 	private TextView txtNoKids;
+	private TextView txtEnrollmentCode;
 	private LinearLayout linearLayout;
+	private Button btnGenerateEnrollmentCode;
 	private FirebaseAuth auth;
 	private FirebaseUser user;
 	private FirebaseDatabase firebaseDatabase;
 	private DatabaseReference databaseReference;
 	private String childEmail;
+	private String activeEnrollmentCode;
 	
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
@@ -80,6 +88,14 @@ public class ParentSignedInActivity extends AppCompatActivity implements OnChild
 		
 		imgParent = findViewById(R.id.imgParent);
 		txtParentName = findViewById(R.id.txtParentName);
+		txtEnrollmentCode = findViewById(R.id.txtEnrollmentCode);
+		btnGenerateEnrollmentCode = findViewById(R.id.btnGenerateEnrollmentCode);
+		btnGenerateEnrollmentCode.setOnClickListener(new View.OnClickListener() {
+			@Override
+			public void onClick(View v) {
+				generateEnrollmentCode();
+			}
+		});
 		//txtChildCount = findViewById(R.id.txtChildCount);
 		linearLayout = findViewById(R.id.linearLayoutParentSignedInActivity);
 		
@@ -109,36 +125,161 @@ public class ParentSignedInActivity extends AppCompatActivity implements OnChild
 		String parentEmail = user.getEmail();
 		Log.i(TAG, "onCreate: user:" + user.getEmail());
 		Log.i(TAG, "onCreate: user:" + user.getUid());
-		getChilds(parentEmail);
+		loadActiveEnrollmentCode();
+		getChilds();
 		getParentData(parentEmail);
 		
 	}
+
+	private void loadActiveEnrollmentCode() {
+		databaseReference.child("enrollments").addValueEventListener(new ValueEventListener() {
+			@Override
+			public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+				activeEnrollmentCode = null;
+				for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+					Enrollment enrollment = snapshot.getValue(Enrollment.class);
+					if (enrollment != null
+							&& user.getUid().equals(enrollment.getParentUid())
+							&& Constant.ENROLLMENT_PENDING.equals(enrollment.getStatus())) {
+						if (isEnrollmentActive(enrollment)) {
+						activeEnrollmentCode = enrollment.getCode();
+						break;
+						} else {
+							snapshot.getRef().removeValue();
+						}
+					}
+				}
+				updateEnrollmentCodeText();
+			}
+
+			@Override
+			public void onCancelled(@NonNull DatabaseError databaseError) {
+				updateEnrollmentCodeText();
+			}
+		});
+	}
+
+	private void updateEnrollmentCodeText() {
+		if (activeEnrollmentCode == null || activeEnrollmentCode.isEmpty()) {
+			txtEnrollmentCode.setText(getString(R.string.no_active_enrollment_code));
+		} else {
+			txtEnrollmentCode.setText(getString(R.string.current_enrollment_code, activeEnrollmentCode));
+		}
+	}
+
+	private void generateEnrollmentCode() {
+		expireOtherPendingCodes();
+		final String code = createEnrollmentCode();
+		Enrollment enrollment = new Enrollment(code, user.getUid(), user.getEmail(), Constant.ENROLLMENT_PENDING, System.currentTimeMillis());
+		databaseReference.child("enrollments").child(code).setValue(enrollment);
+		activeEnrollmentCode = code;
+		updateEnrollmentCodeText();
+		writeAuditLog("enrollment_code_generated", null, code);
+		Toast.makeText(this, getString(R.string.enrollment_code_created), Toast.LENGTH_SHORT).show();
+	}
+
+	private void expireOtherPendingCodes() {
+		databaseReference.child("enrollments").addListenerForSingleValueEvent(new ValueEventListener() {
+			@Override
+			public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+				for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+					Enrollment enrollment = snapshot.getValue(Enrollment.class);
+					if (enrollment != null
+							&& user.getUid().equals(enrollment.getParentUid())
+							&& Constant.ENROLLMENT_PENDING.equals(enrollment.getStatus())) {
+						snapshot.getRef().removeValue();
+					}
+				}
+			}
+
+			@Override
+			public void onCancelled(@NonNull DatabaseError databaseError) {
+			}
+		});
+	}
+
+	private boolean isEnrollmentActive(Enrollment enrollment) {
+		return enrollment.getCreatedAt() > 0 && (System.currentTimeMillis() - enrollment.getCreatedAt()) <= Constant.ENROLLMENT_VALIDITY_MS;
+	}
+
+	private void writeAuditLog(String action, String childUidValue, String detail) {
+		String key = databaseReference.child("auditLogs").push().getKey();
+		if (key == null) {
+			return;
+		}
+		HashMap<String, Object> log = new HashMap<>();
+		log.put("action", action);
+		log.put("actorUid", user.getUid());
+		log.put("parentUid", user.getUid());
+		log.put("childUid", childUidValue);
+		log.put("detail", detail);
+		log.put("createdAt", System.currentTimeMillis());
+		databaseReference.child("auditLogs").child(key).setValue(log);
+	}
+
+	private String createEnrollmentCode() {
+		Random random = new Random();
+		StringBuilder builder = new StringBuilder("KID");
+		for (int i = 0; i < 6; i++) {
+			builder.append(Integer.toString(random.nextInt(36), 36).toUpperCase(Locale.US));
+		}
+		return builder.toString();
+	}
 	
-	public void getChilds(String parentEmail) {
-		Query query = databaseReference.child("childs").orderByChild("parentEmail").equalTo(parentEmail);
+	public void getChilds() {
+		Query query = databaseReference.child("childs").orderByChild("parentUid").equalTo(user.getUid());
 		query.addValueEventListener(new ValueEventListener() {
 			@Override
 			public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+				handleChildrenSnapshot(dataSnapshot);
+			}
+			
+			@Override
+			public void onCancelled(@NonNull DatabaseError databaseError) {
+				txtNoKids.setVisibility(View.VISIBLE);
+				recyclerViewChilds.setVisibility(View.GONE);
+			}
+		});
+	}
+
+	private void handleChildrenSnapshot(DataSnapshot dataSnapshot) {
+		if (dataSnapshot.exists()) {
+			childs = new ArrayList<>();
+			for (DataSnapshot child : dataSnapshot.getChildren()) {
+				childs.add(child.getValue(Child.class));
+			}
+			txtNoKids.setVisibility(View.GONE);
+			recyclerViewChilds.setVisibility(View.VISIBLE);
+			initializeAdapter();
+		} else {
+			loadChildrenByParentEmail();
+		}
+	}
+
+	private void loadChildrenByParentEmail() {
+		Query fallbackQuery = databaseReference.child("childs").orderByChild("parentEmail").equalTo(user.getEmail());
+		fallbackQuery.addListenerForSingleValueEvent(new ValueEventListener() {
+			@Override
+			public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
 				if (dataSnapshot.exists()) {
-					//long childCount = dataSnapshot.getChildrenCount();
-					//txtChildCount.setText(String.valueOf(childCount));
-					
 					childs = new ArrayList<>();
 					for (DataSnapshot child : dataSnapshot.getChildren()) {
-						childs.add(child.getValue(Child.class));
+						DataSnapshot childSnapshot = child;
+						Child childValue = childSnapshot.getValue(Child.class);
+						if (childValue != null && (childValue.getParentUid() == null || childValue.getParentUid().isEmpty())) {
+							childSnapshot.getRef().child("parentUid").setValue(user.getUid());
+						}
+						childs.add(childValue);
 					}
-					
 					txtNoKids.setVisibility(View.GONE);
 					recyclerViewChilds.setVisibility(View.VISIBLE);
 					initializeAdapter();
-					
-					
 				} else {
 					txtNoKids.setVisibility(View.VISIBLE);
 					recyclerViewChilds.setVisibility(View.GONE);
 				}
 			}
-			
+
 			@Override
 			public void onCancelled(@NonNull DatabaseError databaseError) {
 				txtNoKids.setVisibility(View.VISIBLE);

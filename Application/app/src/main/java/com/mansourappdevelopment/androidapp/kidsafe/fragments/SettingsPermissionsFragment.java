@@ -31,6 +31,7 @@ import com.mansourappdevelopment.androidapp.kidsafe.broadcasts.AdminReceiver;
 import com.mansourappdevelopment.androidapp.kidsafe.dialogfragments.InformationDialogFragment;
 import com.mansourappdevelopment.androidapp.kidsafe.interfaces.OnFragmentChangeListener;
 import com.mansourappdevelopment.androidapp.kidsafe.utils.Constant;
+import com.mansourappdevelopment.androidapp.kidsafe.utils.Validators;
 
 public class SettingsPermissionsFragment extends Fragment implements CompoundButton.OnCheckedChangeListener {
 	private Switch switchWriteSettingsPermission;
@@ -117,11 +118,12 @@ public class SettingsPermissionsFragment extends Fragment implements CompoundBut
 	}
 	
 	private boolean isPackageUsagePermissionGranted() {
-		return ContextCompat.checkSelfPermission(context, Manifest.permission.PACKAGE_USAGE_STATS) == PackageManager.PERMISSION_GRANTED;    //TODO:: check later
+		return Validators.hasUsageStatsAccess(context);
 	}
 	
 	private boolean checkAllPermissions() {
-		return isDeviceAdmin() && isWriteSettingsPermissionGranted() && isOverlayPermissionGranted();//TODO::PackageUsage
+		refreshSwitches();
+		return isDeviceAdmin() && isWriteSettingsPermissionGranted() && isOverlayPermissionGranted() && isPackageUsagePermissionGranted();
 	}
 	
 	private boolean isWriteSettingsPermissionGranted() {
@@ -145,6 +147,27 @@ public class SettingsPermissionsFragment extends Fragment implements CompoundBut
 		ComponentName componentName = new ComponentName(context, AdminReceiver.class);
 		return devicePolicyManager.isAdminActive(componentName);
 	}
+
+	@Override
+	public void onResume() {
+		super.onResume();
+		refreshSwitches();
+	}
+
+	private void refreshSwitches() {
+		if (switchWriteSettingsPermission != null) {
+			switchWriteSettingsPermission.setChecked(isWriteSettingsPermissionGranted());
+		}
+		if (switchOverlayPermission != null) {
+			switchOverlayPermission.setChecked(isOverlayPermissionGranted());
+		}
+		if (switchPackageUsagePermission != null) {
+			switchPackageUsagePermission.setChecked(isPackageUsagePermissionGranted());
+		}
+		if (switchDeviceAdminPermission != null) {
+			switchDeviceAdminPermission.setChecked(isDeviceAdmin());
+		}
+	}
 	
 	private void startInformationDialogFragment(String message) {
 		InformationDialogFragment informationDialogFragment = new InformationDialogFragment();
@@ -158,21 +181,15 @@ public class SettingsPermissionsFragment extends Fragment implements CompoundBut
 	@Override
 	public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
 		if (isChecked) {
-			switch (buttonView.getId()) {
-				case R.id.switchWriteSettingsPermission:
-					requestWriteSettingsPermission();
-					break;
-				
-				case R.id.switchOverlayPermission:
-					requestOverlayPermission();
-					break;
-				
-				case R.id.switchPackageUsagePermission:
-					requestPackageUsagePermission();
-					break;
-				case R.id.switchDeviceAdminPermission:
-					requestDeviceAdminPermission();
-					break;
+			int id = buttonView.getId();
+			if (id == R.id.switchWriteSettingsPermission) {
+				requestWriteSettingsPermission();
+			} else if (id == R.id.switchOverlayPermission) {
+				requestOverlayPermission();
+			} else if (id == R.id.switchPackageUsagePermission) {
+				requestPackageUsagePermission();
+			} else if (id == R.id.switchDeviceAdminPermission) {
+				requestDeviceAdminPermission();
 			}
 		}
 		
@@ -205,7 +222,7 @@ public class SettingsPermissionsFragment extends Fragment implements CompoundBut
 	}
 	
 	private void requestPackageUsagePermission() {
-		if (ContextCompat.checkSelfPermission(context, Manifest.permission.PACKAGE_USAGE_STATS) != PackageManager.PERMISSION_GRANTED) {
+		if (!Validators.hasUsageStatsAccess(context)) {
 			Intent intent = null;
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
 				intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);

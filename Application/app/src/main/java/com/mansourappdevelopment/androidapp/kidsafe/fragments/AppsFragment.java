@@ -21,6 +21,7 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 import com.mansourappdevelopment.androidapp.kidsafe.R;
+import com.mansourappdevelopment.androidapp.kidsafe.activities.ChildDetailsActivity;
 import com.mansourappdevelopment.androidapp.kidsafe.activities.ParentSignedInActivity;
 import com.mansourappdevelopment.androidapp.kidsafe.adapters.AppAdapter;
 import com.mansourappdevelopment.androidapp.kidsafe.interfaces.OnAppClickListener;
@@ -35,189 +36,167 @@ public class AppsFragment extends Fragment implements OnAppClickListener {
 	public static final String TAG = "AppsFragmentTAG";
 	private FirebaseDatabase firebaseDatabase;
 	private DatabaseReference databaseReference;
-	private ArrayList<App> apps;
+	private ArrayList<App> apps = new ArrayList<>();
 	private AppAdapter appAdapter;
 	private RecyclerView recyclerViewApps;
 	private Context context;
 	private String childEmail;
-	private String appName;
-	private String packageName;
-	private Bundle bundle;
-	
-	
+	private String childUid;
+	private ValueEventListener appsListener;
+
 	@Nullable
 	@Override
 	public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
 		return inflater.inflate(R.layout.fragment_apps, container, false);
 	}
-	
+
 	@Override
 	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
 		context = getContext();
 		firebaseDatabase = FirebaseDatabase.getInstance();
 		databaseReference = firebaseDatabase.getReference("users");
-		
-		
+
 		recyclerViewApps = view.findViewById(R.id.recyclerViewApps);
 		recyclerViewApps.setHasFixedSize(true);
 		recyclerViewApps.setLayoutManager(new LinearLayoutManager(getContext()));
-		
-		getData();
-		initializeAdapter(this);
-		
-	}
-	
-	public void getData() {
-		bundle = getActivity().getIntent().getExtras();
-		if (bundle != null) {
-			apps = bundle.getParcelableArrayList(ParentSignedInActivity.APPS_EXTRA);
-			childEmail = bundle.getString(CHILD_EMAIL_EXTRA);
-		}
-	}
-	
-	public void initializeAdapter(OnAppClickListener onAppClickListener) {
-		appAdapter = new AppAdapter(context, apps);
-		appAdapter.setOnAppClickListener(onAppClickListener);
-		recyclerViewApps.setAdapter(appAdapter);
-	}
-	
-	@Override
-	public void onItemClick(final String packageName, String appName, boolean blocked) {
-		if (blocked) {
-			Toast.makeText(context, appName + " " + "blocked", Toast.LENGTH_SHORT).show();
-			updateAppState(packageName, blocked);
-			
+
+		if (getActivity() instanceof ChildDetailsActivity) {
+			childEmail = ((ChildDetailsActivity) getActivity()).getSelectedChildEmail();
 		} else {
-			Toast.makeText(context, appName + " enabled", Toast.LENGTH_SHORT).show();
-			updateAppState(packageName, blocked);
-			
+			Bundle bundle = getActivity().getIntent().getExtras();
+			if (bundle != null) {
+			childEmail = bundle.getString(CHILD_EMAIL_EXTRA);
+			}
 		}
-        /*this.appName = appName;
-        this.packageName = packageName;
 
-        if (blocked) {
-            Bundle bundle = new Bundle();
-            bundle.putString(Constant.CHILD_APP_NAME_EXTRA, appName);
+		appAdapter = new AppAdapter(context, apps);
+		appAdapter.setOnAppClickListener(this);
+		recyclerViewApps.setAdapter(appAdapter);
 
-            FragmentManager fragmentManager = getActivity().getSupportFragmentManager();
-            AppLockDialogFragment appLockFragment = new AppLockDialogFragment();
-            appLockFragment.setCancelable(false);
-            appLockFragment.setArguments(bundle);
-            appLockFragment.setTargetFragment(AppsFragment.this, Constant.APP_LOCK_FRAGMENT_REQUEST_CODE);
-            appLockFragment.show(fragmentManager, "AppLockDialogFragment");
-        } else {
-            Toast.makeText(context, appName + " " + getString(R.string.enabled), Toast.LENGTH_SHORT).show();
-            final ScreenLock screenLock = new ScreenLock(0, 0, false);
-            updateAppLockState(screenLock);
-        }*/
+		resolveChildUidAndListen();
 	}
 
-
-/*    @Override
-    public void onLockAppSet(int hours, int minutes) {
-        if (hours == 0 && minutes == 0) {
-            Toast.makeText(context, appName + " " + getString(R.string.blocked), Toast.LENGTH_SHORT).show();
-        } else {
-            Toast.makeText(context, appName + " " + getString(R.string.will_be_blocked_after) + " " + hours + " " + getString(R.string.hours) + " "
-                    + getString(R.string.and) + " " + minutes + " " + getString(R.string.minutes), Toast.LENGTH_SHORT).show();
-
-        }
-
-        ScreenLock screenLock = new ScreenLock(hours, minutes, true);
-        updateAppLockState(screenLock);
-
-
-    }
-
-    @Override
-    public void onLockCanceled() {
-        Toast.makeText(context, getString(R.string.canceled), Toast.LENGTH_SHORT).show();
-        initializeAdapter(this);/
-
-    }
-
-
-    private void updateAppLockState(final ScreenLock screenLock) {
-        Query childQuery = databaseReference.child("childs").orderByChild("email").equalTo(childEmail);
-        childQuery.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                Log.i(TAG, "onDataChange: DONE");
-                if (dataSnapshot.exists()) {
-                    DataSnapshot childNodeShot = dataSnapshot.getChildren().iterator().next();
-                    final String childKey = childNodeShot.getKey();
-                    Log.i(TAG, "onDataChange: childKey: " + childKey);
-                    Log.i(TAG, "onDataChange: packageName: " + packageName);
-                    Query appQuery = databaseReference.child("childs").child(childKey).child("apps").orderByChild("packageName").equalTo(packageName);  //changed from appName
-                    appQuery.addListenerForSingleValueEvent(new ValueEventListener() {
-                        @Override
-                        public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                            Log.i(TAG, "onDataChange: DONE 2");
-                            Log.i(TAG, "onDataChange: dataSnapShotValue: " + dataSnapshot.getValue());
-                            Log.i(TAG, "onDataChange: dataSnapShotChildren: " + dataSnapshot.getChildren());
-                            if (dataSnapshot.exists()) {
-                                DataSnapshot appNodeShot = dataSnapshot.getChildren().iterator().next();
-                                String appKey = appNodeShot.getKey();
-                                Log.i(TAG, "onDataChange: appKey: " + appKey);
-                                Log.i(TAG, "onDataChange: appNodeShotValue: " + appNodeShot.getValue());
-                                Log.i(TAG, "onDataChange: appNodeShotChildren: " + appNodeShot.getChildren());
-
-                                databaseReference.child("childs").child(childKey).child("apps").child(appKey).child("screenLock").setValue(screenLock);
-                            }
-                        }
-
-                        @Override
-                        public void onCancelled(@NonNull DatabaseError databaseError) {
-
-                        }
-                    });
-
-                }
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError databaseError) {
-
-            }
-        });
-
-    }*/
-	
-	
-	private void updateAppState(final String packageName, final boolean blocked) {
-		Query query = databaseReference.child("childs").orderByChild("email").equalTo(childEmail);
-		query.addListenerForSingleValueEvent(new ValueEventListener() {
+	private void resolveChildUidAndListen() {
+		if (childEmail == null || childEmail.isEmpty()) {
+			Log.w(TAG, "resolveChildUidAndListen: childEmail is null");
+			return;
+		}
+		Query emailQuery = databaseReference.child("childs").orderByChild("email").equalTo(childEmail);
+		emailQuery.addListenerForSingleValueEvent(new ValueEventListener() {
 			@Override
 			public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+				if (!dataSnapshot.exists()) return;
 				DataSnapshot nodeShot = dataSnapshot.getChildren().iterator().next();
-				final String key = nodeShot.getKey();
-				Log.i(TAG, "onDataChange: key: " + key);
-				Query query = databaseReference.child("childs").child(key).child("apps").orderByChild("packageName").equalTo(packageName);  //changed from appName
-				query.addListenerForSingleValueEvent(new ValueEventListener() {
-					@Override
-					public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-						if (dataSnapshot.exists()) {
-							DataSnapshot snapshot = dataSnapshot.getChildren().iterator().next();
-							HashMap<String, Object> update = new HashMap<>();
-							update.put("blocked", blocked);
-							databaseReference.child("childs").child(key).child("apps").child(snapshot.getKey()).updateChildren(update);
-							
-						}
-					}
-					
-					@Override
-					public void onCancelled(@NonNull DatabaseError databaseError) {
-					
-					}
-				});
+				childUid = nodeShot.getKey();
+				startAppsListener();
 			}
-			
+
 			@Override
 			public void onCancelled(@NonNull DatabaseError databaseError) {
-			
+				Log.w(TAG, "resolveChildUidAndListen onCancelled: " + databaseError.getMessage());
 			}
 		});
 	}
-	
+
+	private void startAppsListener() {
+		DatabaseReference appsRef = databaseReference.child("childs").child(childUid).child("apps");
+		appsListener = new ValueEventListener() {
+			@Override
+			public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+				ArrayList<App> updated = new ArrayList<>();
+				for (DataSnapshot snap : dataSnapshot.getChildren()) {
+					App app = snap.getValue(App.class);
+					if (app != null && app.getPackageName() != null) {
+						updated.add(app);
+					}
+				}
+				apps.clear();
+				apps.addAll(updated);
+				appAdapter.notifyDataSetChanged();
+			}
+
+			@Override
+			public void onCancelled(@NonNull DatabaseError databaseError) {
+				Log.w(TAG, "startAppsListener onCancelled: " + databaseError.getMessage());
+			}
+		};
+		appsRef.addValueEventListener(appsListener);
+	}
+
+	@Override
+	public void onDestroyView() {
+		super.onDestroyView();
+		if (childUid != null && appsListener != null) {
+			databaseReference.child("childs").child(childUid).child("apps").removeEventListener(appsListener);
+		}
+	}
+
+	@Override
+	public void onItemClick(final String packageName, String appName, boolean blocked) {
+		if (childUid == null || childUid.isEmpty()) {
+			Toast.makeText(context, "Device not ready, please wait", Toast.LENGTH_SHORT).show();
+			return;
+		}
+		String label = blocked ? "blocked" : "unblocked";
+		Toast.makeText(context, appName + " " + label, Toast.LENGTH_SHORT).show();
+		updateAppState(packageName, blocked);
+		updateBlockedPackagePolicy(packageName, blocked);
+	}
+
+	private void updateAppState(final String packageName, final boolean blocked) {
+		if (childUid == null) return;
+		DatabaseReference appsRef = databaseReference.child("childs").child(childUid).child("apps");
+		Query query = appsRef.orderByChild("packageName").equalTo(packageName);
+		query.addListenerForSingleValueEvent(new ValueEventListener() {
+			@Override
+			public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+				if (!dataSnapshot.exists()) {
+					Log.w(TAG, "updateAppState: package not found in Firebase: " + packageName);
+					return;
+				}
+				DataSnapshot snapshot = dataSnapshot.getChildren().iterator().next();
+				HashMap<String, Object> update = new HashMap<>();
+				update.put("blocked", blocked);
+				snapshot.getRef().updateChildren(update);
+				Log.i(TAG, "updateAppState: " + packageName + " blocked=" + blocked);
+			}
+
+			@Override
+			public void onCancelled(@NonNull DatabaseError databaseError) {
+				Log.w(TAG, "updateAppState onCancelled: " + databaseError.getMessage());
+			}
+		});
+	}
+
+	private void updateBlockedPackagePolicy(final String packageName, final boolean blocked) {
+		if (childUid == null) return;
+		final DatabaseReference policyRef = databaseReference.child("childs").child(childUid).child("policy");
+		policyRef.child("blockedAppPackages").addListenerForSingleValueEvent(new ValueEventListener() {
+			@Override
+			public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+				ArrayList<String> packages = new ArrayList<>();
+				for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+					String value = snapshot.getValue(String.class);
+					if (value != null && !value.isEmpty() && !packages.contains(value)) {
+						packages.add(value);
+					}
+				}
+				if (blocked && !packages.contains(packageName)) {
+					packages.add(packageName);
+				} else if (!blocked) {
+					packages.remove(packageName);
+				}
+				HashMap<String, Object> update = new HashMap<>();
+				update.put("blockedAppPackages", packages);
+				update.put("updatedAt", System.currentTimeMillis());
+				policyRef.updateChildren(update);
+			}
+
+			@Override
+			public void onCancelled(@NonNull DatabaseError databaseError) {
+				Log.w(TAG, "updateBlockedPackagePolicy onCancelled: " + databaseError.getMessage());
+			}
+		});
+	}
 }

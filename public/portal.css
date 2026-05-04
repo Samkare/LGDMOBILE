@@ -1,0 +1,578 @@
+:root {
+    --bg: #f4efe6;
+    --panel: rgba(255, 252, 246, 0.86);
+    --panel-strong: #fffaf1;
+    --border: rgba(63, 54, 45, 0.14);
+    --text: #1f1a17;
+    --muted: #6f645b;
+    --accent: #0f766e;
+    --accent-dark: #0a4f4a;
+    --alert: #b45309;
+    --danger: #b42318;
+    --success: #166534;
+    --shadow: 0 20px 45px rgba(31, 26, 23, 0.09);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(circle at top left, rgba(15, 118, 110, 0.14), transparent 28%),
+        radial-gradient(circle at top right, rgba(180, 83, 9, 0.16), transparent 24%),
+        linear-gradient(180deg, #fcf8f1, var(--bg));
+}
+
+.hidden {
+    display: none !important;
+}
+
+.portal-auth {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+
+.auth-card {
+    width: min(460px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    border-radius: 28px;
+    padding: 28px;
+}
+
+.auth-card img {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: rgba(15, 118, 110, 0.08);
+    padding: 8px;
+}
+
+.auth-form {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.auth-form label,
+.policy-editor label {
+    display: grid;
+    gap: 8px;
+}
+
+.auth-form input,
+.policy-editor input[type="number"],
+.policy-editor input[type="text"] {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: white;
+}
+
+.error-text {
+    color: var(--danger);
+    min-height: 20px;
+}
+
+.portal-shell {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+}
+
+.sidebar {
+    padding: 28px;
+    background: rgba(24, 24, 22, 0.94);
+    color: #f8f5f1;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.brand {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+}
+
+.brand img {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 6px;
+}
+
+.brand h1,
+.topbar h2,
+.hero h3,
+.panel h3,
+.policy-editor h4 {
+    margin: 0;
+}
+
+.eyebrow {
+    margin: 0 0 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 11px;
+    color: inherit;
+    opacity: 0.72;
+}
+
+.sidebar-nav {
+    display: grid;
+    gap: 8px;
+}
+
+.nav-item {
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    padding: 14px 16px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.nav-item.active,
+.nav-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-card,
+.panel,
+.stat-card,
+.hero,
+.session-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+}
+
+.sidebar-card {
+    color: #f8f5f1;
+    background: linear-gradient(180deg, rgba(15, 118, 110, 0.3), rgba(10, 79, 74, 0.14));
+    border-color: rgba(255, 255, 255, 0.1);
+    border-radius: 22px;
+    padding: 18px;
+    margin-top: auto;
+}
+
+.content {
+    padding: 28px;
+    display: grid;
+    gap: 22px;
+}
+
+.topbar-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.topbar,
+.hero,
+.panel-heading,
+.child-card-header,
+.toggle-row,
+.form-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.session-card {
+    padding: 12px 16px;
+    border-radius: 18px;
+    background: var(--panel-strong);
+}
+
+.session-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 5px rgba(22, 101, 52, 0.12);
+}
+
+.hero {
+    padding: 24px;
+    border-radius: 28px;
+    background:
+        linear-gradient(135deg, rgba(15, 118, 110, 0.15), rgba(255, 250, 241, 0.8)),
+        var(--panel-strong);
+}
+
+.hero-copy {
+    max-width: 740px;
+}
+
+.hero-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.primary-button,
+.ghost-button {
+    border: 0;
+    border-radius: 999px;
+    padding: 13px 18px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.primary-button {
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: white;
+}
+
+.ghost-button {
+    background: rgba(31, 26, 23, 0.06);
+    color: var(--text);
+}
+
+.section {
+    display: none;
+    gap: 20px;
+}
+
+.section.active {
+    display: grid;
+}
+
+.stats-grid,
+.panel-grid,
+.children-grid,
+.module-grid {
+    display: grid;
+    gap: 18px;
+}
+
+.stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.panel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.module-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.children-grid {
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+
+.stat-card,
+.panel,
+.module-card,
+.child-card {
+    border-radius: 24px;
+    padding: 20px;
+}
+
+.stat-card p,
+.child-metrics span,
+.helper-text {
+    color: var(--muted);
+}
+
+.stat-card strong {
+    font-size: 36px;
+}
+
+.stack-list,
+.timeline,
+.policy-list {
+    display: grid;
+    gap: 12px;
+}
+
+.stack-item,
+.timeline-item,
+.policy-list button,
+.module-card,
+.child-card {
+    background: var(--panel-strong);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+}
+
+.stack-item,
+.timeline-item {
+    padding: 14px 16px;
+}
+
+.stack-item h4,
+.timeline-item h4,
+.child-card h4 {
+    margin: 0 0 6px;
+}
+
+.stack-item p,
+.timeline-item p,
+.timeline-item strong {
+    margin: 0;
+}
+
+.steps {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--muted);
+}
+
+.policy-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 20px;
+}
+
+.policy-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 0.9fr);
+    gap: 20px;
+}
+
+.policy-list button {
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    cursor: pointer;
+}
+
+.policy-list button.active {
+    border-color: rgba(15, 118, 110, 0.3);
+    background: rgba(15, 118, 110, 0.08);
+}
+
+.policy-editor {
+    display: grid;
+    gap: 14px;
+    padding: 22px;
+    background: var(--panel-strong);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+}
+
+.policy-editor label {
+    display: grid;
+    gap: 8px;
+}
+
+.policy-editor input[type="number"] {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: white;
+}
+
+.policy-editor input[type="text"] {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: white;
+}
+
+.toggle-row {
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: white;
+}
+
+.app-status-label {
+    min-width: 80px;
+    text-align: right;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-dark);
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.badge.success {
+    background: rgba(22, 101, 52, 0.12);
+    color: var(--success);
+}
+
+.badge.warning {
+    background: rgba(180, 83, 9, 0.12);
+    color: var(--alert);
+}
+
+.child-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+}
+
+.child-metrics strong {
+    display: block;
+    margin-top: 4px;
+}
+
+.child-policies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.policy-chip {
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 999px;
+    background: rgba(31, 26, 23, 0.06);
+}
+
+.overview-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.summary-item {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+.summary-item strong {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.danger-button {
+    color: var(--danger);
+}
+
+.danger-fill-button {
+    background: linear-gradient(135deg, #b42318, #7a1b12);
+}
+
+.module-card {
+    display: grid;
+    gap: 8px;
+    text-align: left;
+    cursor: pointer;
+    background:
+        linear-gradient(180deg, rgba(15, 118, 110, 0.08), rgba(255, 250, 241, 0.95)),
+        var(--panel-strong);
+}
+
+.module-card:hover {
+    border-color: rgba(15, 118, 110, 0.28);
+    transform: translateY(-1px);
+}
+
+.module-card.active {
+    border-color: rgba(15, 118, 110, 0.3);
+    box-shadow: 0 18px 40px rgba(15, 118, 110, 0.12);
+}
+
+.module-card p,
+.module-card h3 {
+    margin: 0;
+}
+
+.policy-profile-panel {
+    align-content: start;
+}
+
+.policy-profile-panel--minimal {
+    max-width: 420px;
+}
+
+.policy-profile-item.selected {
+    border-color: rgba(15, 118, 110, 0.3);
+    background: rgba(15, 118, 110, 0.08);
+}
+
+.compact-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+}
+
+.preset-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+}
+
+.policy-hidden-fields {
+    display: none;
+}
+
+.timeline-item {
+    border-left: 4px solid rgba(15, 118, 110, 0.35);
+}
+
+@media (max-width: 1100px) {
+    .portal-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        gap: 18px;
+    }
+
+    .stats-grid,
+    .panel-grid,
+    .policy-layout,
+    .policy-workspace,
+    .module-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .content,
+    .sidebar {
+        padding: 18px;
+    }
+
+    .topbar,
+    .hero,
+    .panel-heading {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .stats-grid,
+    .module-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .child-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .overview-summary {
+        grid-template-columns: 1fr;
+    }
+}

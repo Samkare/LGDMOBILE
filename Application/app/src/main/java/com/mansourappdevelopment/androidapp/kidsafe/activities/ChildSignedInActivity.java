@@ -1,6 +1,13 @@
 package com.mansourappdevelopment.androidapp.kidsafe.activities;
 
+import android.app.ActivityManager;
+import android.app.admin.DevicePolicyManager;
+import android.Manifest;
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.util.Log;
@@ -12,18 +19,31 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.Query;
+import com.google.firebase.database.ValueEventListener;
 import com.mansourappdevelopment.androidapp.kidsafe.R;
 import com.mansourappdevelopment.androidapp.kidsafe.dialogfragments.InformationDialogFragment;
 import com.mansourappdevelopment.androidapp.kidsafe.dialogfragments.PasswordValidationDialogFragment;
 import com.mansourappdevelopment.androidapp.kidsafe.dialogfragments.PermissionExplanationDialogFragment;
 import com.mansourappdevelopment.androidapp.kidsafe.interfaces.OnPasswordValidationListener;
 import com.mansourappdevelopment.androidapp.kidsafe.interfaces.OnPermissionExplanationListener;
+import com.mansourappdevelopment.androidapp.kidsafe.models.Child;
+import com.mansourappdevelopment.androidapp.kidsafe.models.DeviceInfo;
+import com.mansourappdevelopment.androidapp.kidsafe.models.EnrollmentStatus;
+import com.mansourappdevelopment.androidapp.kidsafe.models.Policy;
+import com.mansourappdevelopment.androidapp.kidsafe.broadcasts.AdminReceiver;
 import com.mansourappdevelopment.androidapp.kidsafe.services.MainForegroundService;
 import com.mansourappdevelopment.androidapp.kidsafe.utils.Constant;
+import com.mansourappdevelopment.androidapp.kidsafe.utils.DevicePolicyController;
 import com.mansourappdevelopment.androidapp.kidsafe.utils.SharedPrefsUtils;
 import com.mansourappdevelopment.androidapp.kidsafe.utils.Validators;
 
@@ -37,6 +57,10 @@ public class ChildSignedInActivity extends AppCompatActivity implements OnPermis
 	private ImageButton btnSettings;
 	private TextView txtTitle;
 	private FrameLayout toolbar;
+	private DatabaseReference childPolicyReference;
+	private ValueEventListener childPolicyListener;
+	private Policy activePolicy;
+	private DatabaseReference databaseReference;
 	
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
@@ -49,8 +73,13 @@ public class ChildSignedInActivity extends AppCompatActivity implements OnPermis
 			
 			auth = FirebaseAuth.getInstance();
 			user = auth.getCurrentUser();
+			if (user == null) {
+				finish();
+				return;
+			}
 			
 			String email = user.getEmail();
+			databaseReference = FirebaseDatabase.getInstance().getReference("users");
             /*PersistableBundle bundle = new PersistableBundle();
             bundle.putString(CHILD_EMAIL, email);*/
 			
@@ -66,16 +95,44 @@ public class ChildSignedInActivity extends AppCompatActivity implements OnPermis
 			});
 			txtTitle = findViewById(R.id.txtTitle);
 			txtTitle.setText(getString(R.string.home));
-			
-			//schedualJob(bundle);
-			startMainForegroundService(email);
-			
-			if (!Validators.isLocationOn(this)) startPermissionExplanationDialogFragment();
-			
-			if (!Validators.isInternetAvailable(this))
-				startInformationDialogFragment(getResources().getString(R.string.you_re_offline_ncheck_your_connection_and_try_again));
+			enforceEnrollmentCompliance(email);
 			
 		}
+	}
+
+	private void enforceEnrollmentCompliance(final String email) {
+		if (!Validators.isInternetAvailable(this)) {
+			startInformationDialogFragment(getResources().getString(R.string.you_re_offline_ncheck_your_connection_and_try_again));
+			return;
+		}
+		Query query = FirebaseDatabase.getInstance().getReference("users").child("childs").orderByChild("email").equalTo(email);
+		query.addListenerForSingleValueEvent(new ValueEventListener() {
+			@Override
+			public void onDataChange(DataSnapshot dataSnapshot) {
+				syncLocalDeviceState();
+				boolean locallyCompliant = isLocationPermissionGranted()
+						&& Validators.canDrawOverlays(ChildSignedInActivity.this)
+						&& Validators.hasUsageStatsAccess(ChildSignedInActivity.this)
+						&& isDeviceAdmin();
+				if (!locallyCompliant) {
+					SharedPrefsUtils.setBooleanPreference(ChildSignedInActivity.this, Constant.CHILD_FIRST_LAUNCH, true);
+					startActivity(new Intent(ChildSignedInActivity.this, PermissionsActivity.class));
+					finish();
+					return;
+				}
+				if (dataSnapshot.exists()) {
+					DataSnapshot nodeShot = dataSnapshot.getChildren().iterator().next();
+					Child child = nodeShot.getValue(Child.class);
+					bindRuntimePolicy(nodeShot.getRef().child("policy"));
+				}
+				startMainForegroundService(email);
+			}
+
+			@Override
+			public void onCancelled(DatabaseError databaseError) {
+				startInformationDialogFragment(getString(R.string.unable_to_validate_enrollment));
+			}
+		});
 	}
 	
 	private void startMainForegroundService(String email) {
@@ -83,6 +140,126 @@ public class ChildSignedInActivity extends AppCompatActivity implements OnPermis
 		intent.putExtra(CHILD_EMAIL, email);
 		ContextCompat.startForegroundService(this, intent);
 		
+		if (!Validators.isLocationOn(this)) startPermissionExplanationDialogFragment();
+	}
+
+	@Override
+	protected void onResume() {
+		super.onResume();
+		if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+			syncLocalDeviceState();
+		}
+	}
+
+	private void syncLocalDeviceState() {
+		FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+		if (currentUser == null) {
+			return;
+		}
+		long now = System.currentTimeMillis();
+		DevicePolicyController controller = new DevicePolicyController(this);
+		boolean locationGranted = isLocationPermissionGranted();
+		boolean usageGranted = Validators.hasUsageStatsAccess(this);
+		boolean overlayGranted = Validators.canDrawOverlays(this);
+		boolean adminGranted = isDeviceAdmin();
+		boolean ownerEnabled = controller.isDeviceOwner();
+
+		DeviceInfo deviceInfo = new DeviceInfo();
+		deviceInfo.setManufacturer(Build.MANUFACTURER);
+		deviceInfo.setBrand(Build.BRAND);
+		deviceInfo.setModel(Build.MODEL);
+		deviceInfo.setAndroidVersion(Build.VERSION.RELEASE);
+		deviceInfo.setSdkInt(Build.VERSION.SDK_INT);
+		deviceInfo.setGpsEnabled(Validators.isLocationOn(this));
+		deviceInfo.setNetworkConnected(Validators.isInternetAvailable(this));
+		deviceInfo.setDeviceAdminEnabled(adminGranted);
+		deviceInfo.setDeviceOwnerEnabled(ownerEnabled);
+		deviceInfo.setPolicyControlMode(controller.getControlMode());
+		deviceInfo.setLastSyncAt(now);
+
+		EnrollmentStatus status = new EnrollmentStatus();
+		status.setEnrolled(true);
+		status.setLocationGranted(locationGranted);
+		status.setUsageAccessGranted(usageGranted);
+		status.setOverlayGranted(overlayGranted);
+		status.setDeviceAdminEnabled(adminGranted);
+		status.setDeviceOwnerEnabled(ownerEnabled);
+		status.setNotificationsGranted(hasNotificationAccess());
+		status.setHardControlEnabled(controller.hasHardControlSupport());
+		status.setBatteryOptimizationIgnored(true);
+		status.setCompleted(locationGranted && usageGranted && overlayGranted && adminGranted);
+
+		DatabaseReference childRef = FirebaseDatabase.getInstance().getReference("users").child(Constant.DB_CHILDS).child(currentUser.getUid());
+		childRef.child(Constant.DB_DEVICE_INFO).setValue(deviceInfo);
+		childRef.child(Constant.DB_ENROLLMENT_STATUS).setValue(status);
+		childRef.child("lastSyncAt").setValue(now);
+	}
+
+	private boolean isLocationPermissionGranted() {
+		return ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+	}
+
+	private boolean isDeviceAdmin() {
+		DevicePolicyManager devicePolicyManager = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+		ComponentName componentName = new ComponentName(this, AdminReceiver.class);
+		return devicePolicyManager != null && devicePolicyManager.isAdminActive(componentName);
+	}
+
+	private boolean hasNotificationAccess() {
+		String enabledListeners = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+		return enabledListeners != null && enabledListeners.contains(getPackageName());
+	}
+
+	private void bindRuntimePolicy(DatabaseReference policyReference) {
+		childPolicyReference = policyReference;
+		if (childPolicyListener != null) {
+			childPolicyReference.removeEventListener(childPolicyListener);
+		}
+		childPolicyListener = new ValueEventListener() {
+			@Override
+			public void onDataChange(DataSnapshot dataSnapshot) {
+				activePolicy = dataSnapshot.getValue(Policy.class);
+				applyRuntimePolicy();
+			}
+
+			@Override
+			public void onCancelled(DatabaseError databaseError) {
+			}
+		};
+		childPolicyReference.addValueEventListener(childPolicyListener);
+	}
+
+	private void applyRuntimePolicy() {
+		boolean kioskEnabled = activePolicy != null && activePolicy.isKioskModeEnabled();
+		btnSettings.setVisibility(kioskEnabled ? View.GONE : View.VISIBLE);
+		btnBack.setVisibility(kioskEnabled ? View.GONE : View.VISIBLE);
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+			DevicePolicyManager devicePolicyManager = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+			if (devicePolicyManager != null && devicePolicyManager.isLockTaskPermitted(getPackageName())) {
+				try {
+					if (kioskEnabled) {
+						startLockTask();
+					} else if (isLockTaskActive()) {
+						stopLockTask();
+					}
+				} catch (Exception ignored) {
+				}
+			}
+		}
+	}
+
+	private boolean isLockTaskActive() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
+			return false;
+		}
+		ActivityManager activityManager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+		if (activityManager == null) {
+			return false;
+		}
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+			return activityManager.getLockTaskModeState() != ActivityManager.LOCK_TASK_MODE_NONE;
+		}
+		return activityManager.isInLockTaskMode();
 	}
 	
 	private void startPermissionExplanationDialogFragment() {
@@ -121,6 +298,9 @@ public class ChildSignedInActivity extends AppCompatActivity implements OnPermis
 	
 	@Override
 	public void onBackPressed() {
+		if (activePolicy != null && activePolicy.isKioskModeEnabled()) {
+			return;
+		}
 		super.onBackPressed();
 	}
 	
@@ -139,6 +319,14 @@ public class ChildSignedInActivity extends AppCompatActivity implements OnPermis
 	public void onValidationOk() {
 		Intent intent = new Intent(ChildSignedInActivity.this, SettingsActivity.class);
 		startActivity(intent);
+	}
+
+	@Override
+	protected void onDestroy() {
+		super.onDestroy();
+		if (childPolicyReference != null && childPolicyListener != null) {
+			childPolicyReference.removeEventListener(childPolicyListener);
+		}
 	}
 	
     /*@RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)

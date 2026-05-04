@@ -188,16 +188,17 @@ public class LoginActivity extends AppCompatActivity implements OnPasswordResetL
 						Log.i(TAG, "onComplete: email: " + email);
 						Log.i(TAG, "onComplete: uid: " + uid);
 						//String email = txtLogInEmail.getText().toString();
-						if (Validators.isVerified(user)) checkMode(email);
-						else startAccountVerificationActivity();
+						checkMode(email);
 					} else {
 						String errorCode = null;
 						try {
 							errorCode = ((FirebaseAuthException) task.getException()).getErrorCode();
-						} catch (ClassCastException e) {
-							e.printStackTrace();
+						} catch (Exception e) {
+							Log.w(TAG, "Could not extract error code", e);
 						}
-						switch (errorCode) {
+						if (errorCode == null) {
+							Toast.makeText(LoginActivity.this, getString(R.string.authentication_failed), Toast.LENGTH_SHORT).show();
+						} else switch (errorCode) {
 							case "ERROR_INVALID_EMAIL":
 								txtLogInEmail.setError(getString(R.string.enter_valid_email));
 								break;
@@ -346,7 +347,9 @@ public class LoginActivity extends AppCompatActivity implements OnPasswordResetL
 					Toast.makeText(LoginActivity.this, getString(R.string.authentication_succeeded), Toast.LENGTH_SHORT).show();
 					FirebaseUser user = auth.getCurrentUser();
 					checkMode(user.getEmail());
-					
+				} else {
+					Log.w(TAG, "firebaseAuthWithGoogle failed", task.getException());
+					Toast.makeText(LoginActivity.this, getString(R.string.authentication_failed), Toast.LENGTH_SHORT).show();
 				}
 			}
 		});

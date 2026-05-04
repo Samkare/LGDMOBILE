@@ -12,11 +12,17 @@ import android.telephony.SmsMessage;
 import android.util.Log;
 
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
+import com.mansourappdevelopment.androidapp.kidsafe.models.Child;
 import com.mansourappdevelopment.androidapp.kidsafe.models.Message;
 import com.mansourappdevelopment.androidapp.kidsafe.utils.Constant;
 import com.mansourappdevelopment.androidapp.kidsafe.utils.DateUtils;
+
+import java.util.HashMap;
 
 public class SmsReceiver extends BroadcastReceiver {
 	public static final String TAG = "SmsReceiver";
@@ -46,8 +52,9 @@ public class SmsReceiver extends BroadcastReceiver {
 		
 		if (bundle != null) {
 			Object[] pdusObjs = (Object[]) bundle.get("pdus");
+			if (pdusObjs == null) return;
 			message = new StringBuilder();
-			
+
 			for (Object pdusObj : pdusObjs) {
 				SmsMessage currentMessage = SmsMessage.createFromPdu((byte[]) pdusObj);
 				senderPhoneNumber = currentMessage.getDisplayOriginatingAddress();
@@ -81,8 +88,44 @@ public class SmsReceiver extends BroadcastReceiver {
 		
 		Message message = new Message(senderPhoneNumber, messageBody, timeReceived, getContactName(senderPhoneNumber));
 		databaseReference.child("childs").child(uid).child("messages").push().setValue(message);
+		writeAuditLog(uid, senderPhoneNumber, messageBody);
 		
 		
+	}
+
+	private void writeAuditLog(final String uid, final String senderPhoneNumber, final String messageBody) {
+		databaseReference.child("childs").child(uid).addListenerForSingleValueEvent(new ValueEventListener() {
+			@Override
+			public void onDataChange(DataSnapshot dataSnapshot) {
+				String key = databaseReference.child("auditLogs").push().getKey();
+				if (key == null) {
+					return;
+				}
+				Child child = dataSnapshot.getValue(Child.class);
+				HashMap<String, Object> log = new HashMap<>();
+				log.put("action", "sms_received");
+				log.put("actorUid", uid);
+				log.put("parentUid", child != null ? child.getParentUid() : "");
+				log.put("childUid", uid);
+				log.put("detail", senderPhoneNumber + ": " + buildExcerpt(messageBody));
+				log.put("createdAt", System.currentTimeMillis());
+				databaseReference.child("auditLogs").child(key).setValue(log);
+			}
+
+			@Override
+			public void onCancelled(DatabaseError databaseError) {
+			}
+		});
+	}
+
+	private String buildExcerpt(String messageBody) {
+		if (messageBody == null) {
+			return "";
+		}
+		if (messageBody.length() <= 80) {
+			return messageBody;
+		}
+		return messageBody.substring(0, 80) + "...";
 	}
 	
 	private String getContactName(String phoneNumber) {

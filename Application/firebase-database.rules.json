@@ -1,0 +1,48 @@
+{
+  "rules": {
+    "users": {
+      "parents": {
+        "$parentUid": {
+          ".read": "auth != null && auth.uid === $parentUid",
+          ".write": "auth != null && auth.uid === $parentUid"
+        }
+      },
+      "childs": {
+        "$childUid": {
+          ".read": "auth != null && (auth.uid === $childUid || data.child('parentUid').val() === auth.uid)",
+          ".write": "auth != null && (auth.uid === $childUid || data.child('parentUid').val() === auth.uid || (!data.exists() && newData.child('parentUid').val() === auth.uid))",
+          "parentUid": {
+            ".validate": "newData.isString()"
+          },
+          "policy": {
+            ".write": "auth != null && root.child('users/childs/' + $childUid + '/parentUid').val() === auth.uid"
+          },
+          "deviceInfo": {
+            ".write": "auth != null && auth.uid === $childUid"
+          },
+          "enrollmentStatus": {
+            ".write": "auth != null && auth.uid === $childUid"
+          },
+          "location": {
+            ".write": "auth != null && auth.uid === $childUid"
+          },
+          "apps": {
+            ".write": "auth != null && (auth.uid === $childUid || root.child('users/childs/' + $childUid + '/parentUid').val() === auth.uid)"
+          }
+        }
+      },
+      "enrollments": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      },
+      "auditLogs": {
+        "$logId": {
+          ".read": "auth != null && (data.child('actorUid').val() === auth.uid || data.child('parentUid').val() === auth.uid || data.child('childUid').val() === auth.uid)",
+          ".write": "auth != null"
+        }
+      }
+    }
+  }
+}
